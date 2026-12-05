@@ -1,6 +1,9 @@
 package com.lastwave.app.ui.shell
 
 import android.os.Build
+import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
@@ -42,30 +45,29 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
-import androidx.compose.material.icons.automirrored.filled.QueueMusic
-import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.automirrored.rounded.ArrowForwardIos
+import androidx.compose.material.icons.automirrored.rounded.QueueMusic
+import androidx.compose.material.icons.automirrored.rounded.Send
 import com.lastwave.app.R
-import androidx.compose.material.icons.filled.Bedtime
-import androidx.compose.material.icons.outlined.Cast
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.rounded.Cast
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.CloudDownload
-import androidx.compose.material.icons.filled.Group
-import androidx.compose.material.icons.filled.Headphones
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Leaderboard
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.CloudDownload
+import androidx.compose.material.icons.rounded.Group
+import androidx.compose.material.icons.rounded.Headphones
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Leaderboard
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -102,11 +104,13 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.boundsInParent
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -231,6 +235,7 @@ object FloatingNavDefaults {
         val basePadding = when {
             hideNav -> 16.dp
             LocalMd3NavBar.current -> ContentBottomPadding
+            !LocalLiquidGlass.current -> 94.dp
             else -> 80.dp
         }
         return basePadding +
@@ -263,6 +268,8 @@ fun MainShell(
     onOpenPodcastShow: (String) -> Unit = {},
     onOpenYouTubeLogin: () -> Unit = {},
     onReturnToHome: () -> Boolean = { false },
+    /** True once Home is the only screen showing; false while a page covers it or slides over it. */
+    isCurrent: () -> Boolean = { true },
     mainShellViewModel: MainShellViewModel = hiltViewModel(),
 ) {
     val tabs = MainTab.entries
@@ -290,13 +297,23 @@ fun MainShell(
     val musicPlayer = com.lastwave.app.ui.player.LocalMusicPlayer.current
     var showAccountMenu by remember { mutableStateOf(false) }
     var showJamSheet by remember { mutableStateOf(false) }
-    var showSleepTimerDialog by remember { mutableStateOf(false) }
-    var showCustomTimerDialog by remember { mutableStateOf(false) }
-    var customDurationText by remember { mutableStateOf("") }
     val ytConnection by mainShellViewModel.ytConnection.collectAsStateWithLifecycle()
     val settings by mainShellViewModel.settings.collectAsStateWithLifecycle(initialValue = null)
     var promptDismissedThisSession by rememberSaveable { mutableStateOf(false) }
     var joinSupportDismissedThisSession by rememberSaveable { mutableStateOf(false) }
+
+    val profileImageViewModel: com.lastwave.app.ui.home.ProfileImageViewModel = hiltViewModel()
+    val customProfileImage by profileImageViewModel.image.collectAsStateWithLifecycle()
+    val profileImagePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            profileImageViewModel.savePickedImage(context, uri) {
+                android.widget.Toast.makeText(context, "Unable to read this image", android.widget.Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
 
     val currentSettings = settings
     val shouldShowJoinSupport = currentSettings != null &&
@@ -372,7 +389,7 @@ fun MainShell(
                         promptDismissedThisSession = true
                         onOpenYouTubeLogin()
                     },
-                    shape = RoundedCornerShape(20.dp),
+                    shapes = ButtonDefaults.shapes(),
                 ) {
                     Text("Take me to YT Music login")
                 }
@@ -411,22 +428,25 @@ fun MainShell(
 
     Box(Modifier.fillMaxSize()) {
         val feedIndex = tabs.indexOf(MainTab.FEED)
-        // Composing Stats and Playlists on the launch frame (plus their own
-        // loads recomposing them) froze the Feed's first load for seconds on
-        // slower phones. Add them once the user leaves the Feed, then keep every
-        // tab: tab handlers set selectedTabIndex before scrolling, so the jump
-        // frame already composes all of them and a dock jump back to Feed never
-        // disposes and rebuilds it.
-        var composeAllTabs by remember { mutableStateOf(false) }
-        val allTabs = composeAllTabs || selectedTabIndex != feedIndex || pagerState.isScrollInProgress
-        if (allTabs) LaunchedEffect(Unit) { composeAllTabs = true }
+        // Warm adjacent tabs after the launch frame, then retain them. Waiting for
+        // the first tap to compose both made the dock's selection visibly stall.
+        var warmedTabCount by remember { mutableIntStateOf(0) }
+        LaunchedEffect(Unit) {
+            delay(100)
+            warmedTabCount = tabs.size - 1
+        }
+        val retainedTabCount = if (selectedTabIndex != feedIndex || pagerState.isScrollInProgress) {
+            tabs.size - 1
+        } else warmedTabCount
         HorizontalPager(
             state = pagerState,
-            beyondViewportPageCount = if (allTabs) tabs.size - 1 else 0,
+            beyondViewportPageCount = retainedTabCount,
             modifier = Modifier.fillMaxSize()
                 .then(if (chromeCollapse != null) Modifier.nestedScroll(chromeCollapse.connection) else Modifier)
                 .then(
                 if (navigationLiquidState != null) {
+                    // Kept attached while KeptShell is offscreen to avoid tearing down and
+                    // recomposing the entire pager whenever Settings or a sub-route pushes/pops.
                     Modifier.liquefiable(navigationLiquidState).background(backgroundColor)
                 } else {
                     Modifier.liquidGlassSource(if (navGlass) navigationBackdrop else null)
@@ -439,7 +459,7 @@ fun MainShell(
             val pageShown by remember(page) {
                 derivedStateOf { page == pagerState.currentPage || pagerState.isScrollInProgress }
             }
-            AmbientAnimationsGate(visible = { pageShown }) {
+            AmbientAnimationsGate(visible = { pageShown && isCurrent() }) {
                 PredictiveBackScreen(
                     enabled = isCurrent && tabs[page] != MainTab.FEED,
                     onBack = { scope.launch { pagerState.animateScrollToPage(feedIndex) } },
@@ -509,7 +529,7 @@ fun MainShell(
                 feedTapEvents.tryEmit(Unit)
             } else {
                 if (index != selectedTabIndex) selectedTabIndex = index
-                scope.launch { pagerState.animateScrollToPage(index) }
+                scope.launch { pagerState.scrollToPage(index) }
             }
             Unit
         }
@@ -532,8 +552,7 @@ fun MainShell(
             selectedTabIndex = index
             liquidNavigationJob = scope.launch {
                 try {
-                    if (returnedFromDetail) pagerState.scrollToPage(index)
-                    else pagerState.animateScrollToPage(index)
+                    pagerState.scrollToPage(index)
                 } finally {
                     // A previous canceled request must not reset a newer target.
                     // Also reconcile when a content swipe interrupts this request.
@@ -550,25 +569,38 @@ fun MainShell(
             selectLiquidTab(index, refreshIfSelected = false)
         }
 
-        androidx.compose.runtime.DisposableEffect(navigationBackdrop, navigationLiquidState, tabs, hideNavTabs) {
+        val tabLabels = tabs.map { androidx.compose.ui.res.stringResource(it.labelRes) }
+        val liquidItems = remember(tabs, tabLabels) {
+            tabs.mapIndexed { idx, tab ->
+                LiquidNavigationItem(
+                    label = tabLabels[idx],
+                    icon = tab.icon(),
+                )
+            }
+        }
+        val currentIsCurrent by androidx.compose.runtime.rememberUpdatedState(isCurrent)
+        androidx.compose.runtime.DisposableEffect(navigationBackdrop, navigationLiquidState, tabs, hideNavTabs, liquidItems) {
             if (!hideNavTabs) {
                 bottomNavSlot.value = { material3NavigationEnabled ->
-                    Box(Modifier.fillMaxSize()) {
+                    // Placement follows the current destination so the dock returns
+                    // immediately when a detail screen starts closing.
+                    Box(
+                        Modifier.fillMaxSize().layout { measurable, constraints ->
+                            val placeable = measurable.measure(constraints)
+                            layout(placeable.width, placeable.height) {
+                                if (currentIsCurrent()) placeable.place(0, 0)
+                            }
+                        },
+                    ) {
                         val collapse = LocalChromeCollapse.current
                         val collapseProgress = collapse?.progress ?: { 0f }
                         val barModifier = Modifier.align(Alignment.BottomCenter).collapsingNavBar(collapseProgress)
                         val pillModifier = Modifier.align(Alignment.BottomStart).collapsedNavPill(collapseProgress)
                         val expand = { collapse?.expand(); Unit }
                         if (navigationLiquidState != null) {
-                            val items = tabs.map { tab ->
-                                LiquidNavigationItem(
-                                    label = androidx.compose.ui.res.stringResource(tab.labelRes),
-                                    icon = tab.icon(),
-                                )
-                            }
                             LiquidNavigationBar(
                                 liquidState = navigationLiquidState,
-                                items = items,
+                                items = liquidItems,
                                 selectedIndex = currentSelectedIndex,
                                 onSelect = currentOnLiquidSelect,
                                 onScrubSelect = currentOnScrubSelect,
@@ -579,7 +611,7 @@ fun MainShell(
                                     LiquidNavigationStyle.Tabs
                                 },
                             )
-                            LiquidNavigationPill(navigationLiquidState, items[currentSelectedIndex], expand, pillModifier)
+                            LiquidNavigationPill(navigationLiquidState, liquidItems[currentSelectedIndex], expand, pillModifier)
                         } else {
                             FloatingNavBar(
                                 backdrop = navigationBackdrop,
@@ -609,6 +641,7 @@ fun MainShell(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
                     .padding(horizontal = 20.dp)
                     .padding(bottom = 32.dp),
                 verticalArrangement = Arrangement.spacedBy(com.lastwave.app.ui.common.GroupGap),
@@ -626,7 +659,55 @@ fun MainShell(
                         fontWeight = FontWeight.Bold,
                     )
                     IconButton(onClick = { showAccountMenu = false }) {
-                        Icon(Icons.Filled.Close, contentDescription = "Close")
+                        Icon(Icons.Rounded.Close, contentDescription = "Close")
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+                ) {
+                    com.lastwave.app.ui.home.ProfileAvatar(
+                        avatarUrl = ytConnection.photoUrl.takeIf { ytConnection.isConnected },
+                        modifier = Modifier.size(64.dp),
+                    )
+                    Column(
+                        horizontalAlignment = Alignment.Start,
+                        verticalArrangement = Arrangement.spacedBy(0.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable { profileImagePicker.launch(arrayOf("image/*")) }
+                                .padding(horizontal = 6.dp, vertical = 3.dp),
+                            contentAlignment = Alignment.CenterStart,
+                        ) {
+                            Text(
+                                text = "Change profile picture",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable(enabled = customProfileImage != null) {
+                                    profileImageViewModel.resetImage(context)
+                                }
+                                .padding(horizontal = 6.dp, vertical = 3.dp),
+                            contentAlignment = Alignment.CenterStart,
+                        ) {
+                            Text(
+                                text = "Reset",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = if (customProfileImage != null) {
+                                    MaterialTheme.colorScheme.onSurface
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)
+                                },
+                            )
+                        }
                     }
                 }
 
@@ -652,7 +733,7 @@ fun MainShell(
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
-                                Icons.Filled.Settings,
+                                Icons.Rounded.Settings,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(20.dp),
@@ -688,7 +769,7 @@ fun MainShell(
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
-                                Icons.Filled.Group,
+                                Icons.Rounded.Group,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 modifier = Modifier.size(20.dp),
@@ -724,7 +805,7 @@ fun MainShell(
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
-                                Icons.Filled.Leaderboard,
+                                Icons.Rounded.Leaderboard,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onTertiaryContainer,
                                 modifier = Modifier.size(20.dp),
@@ -747,7 +828,7 @@ fun MainShell(
                         if (castAvailable) routeButton?.performClick()
                         else android.widget.Toast.makeText(context, context.getString(R.string.cast_unavailable), android.widget.Toast.LENGTH_SHORT).show()
                     },
-                    shape = com.lastwave.app.ui.common.groupShape(com.lastwave.app.ui.common.GroupPosition.MIDDLE),
+                    shape = com.lastwave.app.ui.common.groupShape(com.lastwave.app.ui.common.GroupPosition.BOTTOM),
                     color = MaterialTheme.colorScheme.surfaceContainerHighest,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
@@ -775,7 +856,7 @@ fun MainShell(
                                 )
                             } else {
                                 Icon(
-                                    Icons.Outlined.Cast,
+                                    Icons.Rounded.Cast,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onSecondaryContainer,
                                     modifier = Modifier.size(20.dp),
@@ -790,41 +871,6 @@ fun MainShell(
                     }
                 }
 
-                // 5. Sleep timer
-                Surface(
-                    onClick = {
-                        showAccountMenu = false
-                        showSleepTimerDialog = true
-                    },
-                    shape = com.lastwave.app.ui.common.groupShape(com.lastwave.app.ui.common.GroupPosition.BOTTOM),
-                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.secondaryContainer),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                Icons.Filled.Bedtime,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                modifier = Modifier.size(20.dp),
-                            )
-                        }
-                        Spacer(Modifier.width(14.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text("Sleep timer", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-                            Text("Stop playback automatically", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
-                }
             }
         }
     }
@@ -832,84 +878,6 @@ fun MainShell(
     if (showJamSheet) {
         com.lastwave.app.ui.jam.LastWaveJamSheet(
             onDismiss = { showJamSheet = false },
-        )
-    }
-
-    if (showSleepTimerDialog) {
-        androidx.compose.ui.window.Dialog(onDismissRequest = { showSleepTimerDialog = false }) {
-            Surface(
-                shape = RoundedCornerShape(24.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column(Modifier.padding(20.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            "Sleep timer",
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.weight(1f),
-                        )
-                        IconButton(
-                            onClick = {
-                                showSleepTimerDialog = false
-                                showCustomTimerDialog = true
-                            },
-                        ) {
-                            Icon(Icons.Filled.Add, contentDescription = "Custom timer")
-                        }
-                    }
-                    Spacer(Modifier.height(16.dp))
-                    listOf(0, 15, 30, 45, 60).forEach { minutes ->
-                        TextButton(
-                            onClick = {
-                                musicPlayer.setSleepTimerMinutes(minutes)
-                                showSleepTimerDialog = false
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text(
-                                if (minutes == 0) "Turn timer off" else "$minutes minutes",
-                                style = MaterialTheme.typography.bodyLarge,
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    if (showCustomTimerDialog) {
-        AlertDialog(
-            onDismissRequest = { showCustomTimerDialog = false },
-            title = { Text("Set Custom Timer") },
-            text = {
-                OutlinedTextField(
-                    value = customDurationText,
-                    onValueChange = { customDurationText = it.filter(Char::isDigit).take(4) },
-                    label = { Text("Duration (minutes)") },
-                    singleLine = true,
-                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
-                        keyboardType = androidx.compose.ui.text.input.KeyboardType.Number,
-                    ),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    enabled = customDurationText.toIntOrNull()?.let { it > 0 } == true,
-                    onClick = {
-                        val mins = customDurationText.toIntOrNull() ?: 0
-                        if (mins > 0) musicPlayer.setSleepTimerMinutes(mins)
-                        showCustomTimerDialog = false
-                    },
-                ) { Text("Set timer") }
-            },
-            dismissButton = {
-                TextButton(onClick = { showCustomTimerDialog = false }) {
-                    Text("Cancel")
-                }
-            },
         )
     }
 }
@@ -932,6 +900,29 @@ private fun FloatingNavBar(
     val fabInteraction = remember { MutableInteractionSource() }
     
     if (!md3NavBar) {
+        if (!liquidGlass) {
+            NavigationBar(
+                modifier = modifier.fillMaxWidth(),
+                containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            ) {
+                tabs.forEachIndexed { index, tab ->
+                    val selected = selectedIndex == index
+                    NavigationBarItem(
+                        selected = selected,
+                        onClick = { onSelect(index) },
+                        icon = { Icon(tab.icon(selected), contentDescription = null) },
+                        label = {
+                            Text(
+                                text = androidx.compose.ui.res.stringResource(tab.labelRes),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        },
+                    )
+                }
+            }
+            return
+        }
         val navContainerColor = liquidGlassContainerColor(
             MaterialTheme.colorScheme.surfaceContainer,
             enabled = liquidGlass,
@@ -978,28 +969,28 @@ private fun FloatingNavBar(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     tabs.forEachIndexed { index, tab ->
-                        val onClick = remember(index) { { onSelect(index) } }
+                        val onClick = { onSelect(index) }
                         val selected = selectedIndex == index
                         val indicatorColor by animateColorAsState(
                             targetValue = if (selected) MaterialTheme.colorScheme.secondaryContainer.copy(
                                 alpha = if (liquidGlass) 0.35f else 1f,
                             ) else Color.Transparent,
-                            animationSpec = ExpressiveMotion.effectsDefault(),
+                            animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
                             label = "md3IndicatorColor_$index",
                         )
                         val indicatorWidth by animateDpAsState(
                             targetValue = if (selected) 64.dp else 32.dp,
-                            animationSpec = navSpring(),
+                            animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
                             label = "md3IndicatorWidth_$index",
                         )
                         val iconTint by animateColorAsState(
                             targetValue = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                            animationSpec = ExpressiveMotion.effectsDefault(),
+                            animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
                             label = "md3IconTint_$index",
                         )
                         val labelColor by animateColorAsState(
                             targetValue = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
-                            animationSpec = ExpressiveMotion.effectsDefault(),
+                            animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
                             label = "md3LabelColor_$index",
                         )
 
@@ -1105,7 +1096,7 @@ private fun FloatingNavBar(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     tabs.forEachIndexed { index, tab ->
-                        val onClick = remember(index) { { onSelect(index) } }
+                        val onClick = { onSelect(index) }
                         FloatingNavItem(
                             label = androidx.compose.ui.res.stringResource(tab.labelRes),
                             icon = tab.icon(),
@@ -1235,10 +1226,10 @@ private fun FloatingNavItem(
     }
 }
 
-private fun MainTab.icon(): ImageVector = when (this) {
-    MainTab.FEED -> Icons.Filled.Home
-    MainTab.STATS -> Icons.Filled.Leaderboard
-    MainTab.PLAYLISTS -> Icons.AutoMirrored.Filled.QueueMusic
+private fun MainTab.icon(selected: Boolean = true): ImageVector = when (this) {
+    MainTab.FEED -> if (selected) Icons.Rounded.Home else Icons.Rounded.Home
+    MainTab.STATS -> if (selected) Icons.Rounded.Leaderboard else Icons.Rounded.Leaderboard
+    MainTab.PLAYLISTS -> if (selected) Icons.AutoMirrored.Rounded.QueueMusic else Icons.AutoMirrored.Rounded.QueueMusic
 }
 
 @Composable
@@ -1267,7 +1258,7 @@ private fun JoinSupportDialog(
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
-                                imageVector = Icons.Filled.Headphones,
+                                imageVector = Icons.Rounded.Headphones,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 modifier = Modifier.size(18.dp),
@@ -1293,7 +1284,7 @@ private fun JoinSupportDialog(
                     modifier = Modifier.size(28.dp),
                 ) {
                     Icon(
-                        imageVector = Icons.Filled.Close,
+                        imageVector = Icons.Rounded.Close,
                         contentDescription = "Close",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(18.dp),
@@ -1340,7 +1331,7 @@ private fun JoinSupportDialog(
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.Send,
+                                    imageVector = Icons.AutoMirrored.Rounded.Send,
                                     contentDescription = "Material You Channel",
                                     tint = Color(0xFF24A1DE),
                                     modifier = Modifier.size(18.dp),
@@ -1361,7 +1352,7 @@ private fun JoinSupportDialog(
                             )
                         }
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowForwardIos,
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowForwardIos,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                             modifier = Modifier.size(13.dp),
@@ -1395,7 +1386,7 @@ private fun JoinSupportDialog(
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.Send,
+                                    imageVector = Icons.AutoMirrored.Rounded.Send,
                                     contentDescription = "Telegram Support",
                                     tint = Color(0xFF24A1DE),
                                     modifier = Modifier.size(18.dp),
@@ -1416,7 +1407,7 @@ private fun JoinSupportDialog(
                             )
                         }
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowForwardIos,
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowForwardIos,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                             modifier = Modifier.size(13.dp),
@@ -1450,7 +1441,7 @@ private fun JoinSupportDialog(
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
-                                    imageVector = Icons.Filled.Group,
+                                    imageVector = Icons.Rounded.Group,
                                     contentDescription = "Discord Support",
                                     tint = Color(0xFF5865F2),
                                     modifier = Modifier.size(18.dp),
@@ -1471,7 +1462,7 @@ private fun JoinSupportDialog(
                             )
                         }
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowForwardIos,
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowForwardIos,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                             modifier = Modifier.size(13.dp),

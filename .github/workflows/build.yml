@@ -6,17 +6,19 @@ on:
     paths-ignore:
       - '**.md'
       - 'Screenshot/**'
-      - '**.yml'
   pull_request:
     branches: [ main, master, 'feat/**', 'feature/**' ]
     paths-ignore:
       - '**.md'
       - 'Screenshot/**'
-      - '**.yml'
   workflow_dispatch:
     inputs:
       tv_build:
         description: 'TV APK only (unchecked = build BOTH phone + TV)'
+        type: boolean
+        default: false
+      build_only:
+        description: Build the APK without running regression tests
         type: boolean
         default: false
 
@@ -59,11 +61,23 @@ jobs:
           --tests 'com.lastwave.app.data.download.TrackDownloadTransferTest'
           --tests 'com.lastwave.app.data.download.DownloadPayloadValidationTest'
           --tests 'com.lastwave.app.data.music.AwaitSharedStreamTest'
+          --tests 'com.lastwave.app.data.music.YtMusicRecommendationsTest'
+          --tests 'com.lastwave.app.ui.feed.*'
+          --tests 'com.lastwave.app.ui.home.*'
+          --tests 'com.lastwave.app.data.repository.LocalStatsRepositoryTest'
+          --tests 'com.lastwave.app.data.local.*'
+          --tests 'com.lastwave.app.ui.stats.*'
+          --tests 'com.lastwave.app.data.generate.*'
+          --tests 'com.lastwave.app.ui.genres.*'
+          --tests 'com.lastwave.app.ui.player.QueueFeaturesTest'
+          --tests 'com.lastwave.app.playback.QueueDisplayNumbersTest'
+          --tests 'com.lastwave.app.ui.generate.*'
           --tests 'com.lastwave.app.data.download.ClearAllDownloadsTest'
           --tests 'com.lastwave.app.data.download.AudioRestoreScanTest'
           --tests 'com.lastwave.app.data.download.Mp4FlacRemuxerTest'
           --tests 'com.lastwave.app.data.download.Fmp4IndexBuilderTest'
           --tests 'com.lastwave.app.playback.ChunkedRangeDataSourceTest'
+          --tests 'com.lastwave.app.playback.QualifiedListenTest'
           --tests 'com.lastwave.app.data.music.PlaybackCandidateRaceTest'
           --tests 'com.lastwave.app.playback.automix.*'
           --tests 'com.lastwave.app.data.scrobbler.*'
@@ -192,7 +206,7 @@ jobs:
             echo "Passing unsealed DollBloom signing key to Gradle."
           fi
           set +e
-          ./gradlew assemble${BUILD_VARIANT} $SIGNING_ARGS --stacktrace > phone_build.log 2>&1
+          ./gradlew :app:assemble${BUILD_VARIANT} $SIGNING_ARGS --stacktrace > phone_build.log 2>&1
           GRADLE_RC=$?
           set -e
           echo "::notice::phone gradle rc=$GRADLE_RC variant=${BUILD_VARIANT:-UNSET}"
@@ -222,7 +236,7 @@ jobs:
             SIGNING_ARGS="-PRELEASE_STORE_FILE=$UNSEALED_STORE_FILE -PRELEASE_STORE_PASSWORD=$UNSEALED_STORE_PASSWORD -PRELEASE_KEY_ALIAS=$UNSEALED_KEY_ALIAS -PRELEASE_KEY_PASSWORD=$UNSEALED_KEY_PASSWORD -PRELEASE_STORE_TYPE=$UNSEALED_STORE_TYPE"
           fi
           set +e
-          ./gradlew assemble${BUILD_VARIANT} -PtvApp=true -PminSdk=23 $SIGNING_ARGS --stacktrace > tv_build.log 2>&1
+          ./gradlew :app:assemble${BUILD_VARIANT} -PtvApp=true -PminSdk=23 $SIGNING_ARGS --stacktrace > tv_build.log 2>&1
           GRADLE_RC=$?
           set -e
           echo "::notice::tv gradle rc=$GRADLE_RC variant=${BUILD_VARIANT:-UNSET}"
