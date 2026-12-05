@@ -653,6 +653,26 @@ class SettingsViewModel @Inject constructor(
         settingsPreferences.setButtonNowPlayingEnabled(enabled)
     }
 
+    fun setDynamicIslandEnabled(enabled: Boolean) = launchSettingsAction("update dynamic island setting") {
+        settingsPreferences.setDynamicIslandEnabled(enabled)
+    }
+
+    fun setDynamicIslandPosition(position: String) = launchSettingsAction("update dynamic island position") {
+        settingsPreferences.setDynamicIslandPosition(position)
+    }
+
+    fun setDynamicIslandSize(size: String) = launchSettingsAction("update dynamic island size") {
+        settingsPreferences.setDynamicIslandSize(size)
+    }
+
+    fun setDynamicIslandStyle(style: String) = launchSettingsAction("update dynamic island style") {
+        settingsPreferences.setDynamicIslandStyle(style)
+    }
+
+    fun setLockScreenLyricsEnabled(enabled: Boolean) = launchSettingsAction("update lock screen lyrics setting") {
+        settingsPreferences.setLockScreenLyricsEnabled(enabled)
+    }
+
     // ── Music Haptics (Apple Music-style rhythm synchronization) ──
 
     val isHardwareHapticGeneratorAvailable: Boolean

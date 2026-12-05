@@ -18,6 +18,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <!-- Target audio playback and known music players without requiring QUERY_ALL_PACKAGES -->
     <queries>
         <intent>
@@ -411,5 +412,8 @@
             android:name="androidx.work.impl.background.systemalarm.RescheduleReceiver"
             tools:node="remove" />
 
+        <service
+            android:name="com.lastwave.app.ui.lockscreen.LockScreenLyricsService"
+            android:exported="false" />
     </application>
 </manifest>

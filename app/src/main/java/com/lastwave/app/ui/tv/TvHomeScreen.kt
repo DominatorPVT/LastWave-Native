@@ -989,78 +989,70 @@ private fun TvNowPlayingHero(
                 }
             }
         }
-        // Transport console: the four secondary controls live inside one
-            // frosted pill so they read as a single cluster (no more five
-            // same-looking grey discs melting into the card), and play/pause
-            // stands alone as the hero control with its own colour halo.
-            if (track != null) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterHorizontally),
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(percent = 50))
-                            .background(Color.Black.copy(alpha = 0.32f))
-                            .border(1.dp, Color.White.copy(alpha = 0.06f), RoundedCornerShape(percent = 50))
-                            .padding(horizontal = 12.dp, vertical = 6.dp),
-                    ) {
-                        TvTransportButton(
-                            icon = if (shuffle) Icons.Rounded.ShuffleOn else Icons.Rounded.Shuffle,
-                            contentDescription = stringResource(R.string.tv_shuffle),
-                            active = shuffle,
-                            quiet = true,
-                            buttonSize = 46.dp,
-                            iconSize = 22.dp,
-                            onClick = viewModel::toggleShuffle,
-                        )
-                        TvTransportButton(
-                            icon = Icons.Rounded.SkipPrevious,
-                            contentDescription = stringResource(R.string.tv_previous),
-                            quiet = true,
-                            buttonSize = 46.dp,
-                            iconSize = 22.dp,
-                            onClick = viewModel::previous,
-                        )
-                        TvTransportButton(
-                            icon = Icons.Rounded.SkipNext,
-                            contentDescription = stringResource(R.string.tv_next),
-                            quiet = true,
-                            buttonSize = 46.dp,
-                            iconSize = 22.dp,
-                            onClick = viewModel::next,
-                        )
-                        TvTransportButton(
-                            icon = if (repeatMode == Player.REPEAT_MODE_ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
-                            contentDescription = stringResource(R.string.tv_repeat),
-                            active = repeatMode != Player.REPEAT_MODE_OFF,
-                            quiet = true,
-                            buttonSize = 46.dp,
-                            iconSize = 22.dp,
-                            onClick = viewModel::cycleRepeatMode,
-                        )
-                    }
-                    // Spotify-style primary control: a clean white disc with
-                    // a dark glyph — no glow, no tint, unmistakable.
-                    TvTransportButton(
-                        icon = if (chrome.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                        contentDescription = if (chrome.isPlaying) {
-                            stringResource(R.string.tv_pause)
-                        } else {
-                            stringResource(R.string.tv_play)
-                        },
-                        containerColor = Color.White,
-                        iconTint = Color(0xFF111114),
-                        iconSize = 36.dp,
-                        buttonSize = 64.dp,
-                        modifier = Modifier.focusRequester(playFocus),
-                        onClick = viewModel::togglePlayPause,
-                    )
-                }
+        // Spotify-TV transport bar: one full-width pill, five controls spread
+        // across it and play/pause sitting dead centre — exactly the
+        // arrangement from the user's sketch (shuffle prev ▶ next repeat).
+        if (track != null) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(percent = 50))
+                    .background(Color.Black.copy(alpha = 0.32f))
+                    .border(1.dp, Color.White.copy(alpha = 0.06f), RoundedCornerShape(percent = 50))
+                    .padding(horizontal = 24.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TvTransportButton(
+                    icon = if (shuffle) Icons.Rounded.ShuffleOn else Icons.Rounded.Shuffle,
+                    contentDescription = stringResource(R.string.tv_shuffle),
+                    active = shuffle,
+                    quiet = true,
+                    buttonSize = 46.dp,
+                    iconSize = 22.dp,
+                    onClick = viewModel::toggleShuffle,
+                )
+                TvTransportButton(
+                    icon = Icons.Rounded.SkipPrevious,
+                    contentDescription = stringResource(R.string.tv_previous),
+                    quiet = true,
+                    buttonSize = 46.dp,
+                    iconSize = 22.dp,
+                    onClick = viewModel::previous,
+                )
+                TvTransportButton(
+                    icon = if (chrome.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                    contentDescription = if (chrome.isPlaying) {
+                        stringResource(R.string.tv_pause)
+                    } else {
+                        stringResource(R.string.tv_play)
+                    },
+                    containerColor = Color.White,
+                    iconTint = Color(0xFF111114),
+                    iconSize = 36.dp,
+                    buttonSize = 64.dp,
+                    modifier = Modifier.focusRequester(playFocus),
+                    onClick = viewModel::togglePlayPause,
+                )
+                TvTransportButton(
+                    icon = Icons.Rounded.SkipNext,
+                    contentDescription = stringResource(R.string.tv_next),
+                    quiet = true,
+                    buttonSize = 46.dp,
+                    iconSize = 22.dp,
+                    onClick = viewModel::next,
+                )
+                TvTransportButton(
+                    icon = if (repeatMode == Player.REPEAT_MODE_ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
+                    contentDescription = stringResource(R.string.tv_repeat),
+                    active = repeatMode != Player.REPEAT_MODE_OFF,
+                    quiet = true,
+                    buttonSize = 46.dp,
+                    iconSize = 22.dp,
+                    onClick = viewModel::cycleRepeatMode,
+                )
             }
+        }
         }
     }
 }

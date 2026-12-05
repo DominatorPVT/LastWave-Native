@@ -645,6 +645,18 @@ fun PlayerHost(
                     onClose = viewModel.player::stopAndClear,
                 )
             }
+            // Dynamic Island: floating now-playing capsule (Settings -> Now Playing).
+            if (currentTrack != null && !expanded && settings.dynamicIslandEnabled) {
+                DynamicIslandOverlay(
+                    track = currentTrack,
+                    progressState = viewModel.miniProgressState,
+                    isPlaying = state.isPlaying,
+                    position = settings.dynamicIslandPosition,
+                    size = settings.dynamicIslandSize,
+                    style = settings.dynamicIslandStyle,
+                    onExpand = expandPlayer,
+                )
+            }
             if (activeDownloads.isNotEmpty() && !expanded) {
                 val latestProgress = activeDownloads.firstOrNull()?.progressPercent ?: 0
                 com.lastwave.app.ui.download.DraggableDownloadOverlay(
