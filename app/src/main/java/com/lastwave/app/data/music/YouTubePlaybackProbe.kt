@@ -2,9 +2,7 @@ package com.lastwave.app.data.music
 
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
-internal const val YOUTUBE_ORIGIN = "https://www.youtube.com"
-internal const val YOUTUBE_WEB_USER_AGENT =
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0"
+// YOUTUBE_ORIGIN / YOUTUBE_WEB_USER_AGENT live in YouTubeStreamExtractor.kt
 
 /** Where googlevideo stops authorising some clients' URLs: the first MiB plays, the rest is 403. */
 internal const val PROBE_AUTH_BOUNDARY_BYTES = 1L * 1024 * 1024
