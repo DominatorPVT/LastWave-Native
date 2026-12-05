@@ -110,6 +110,26 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
                 }
             }
         }
+        // Keep the lock-screen lyrics overlay in sync with its setting: when
+        // enabled (and the overlay permission is granted) start the service —
+        // including after app restarts — otherwise stop it.
+        lifecycleScope.launch {
+            runCatching {
+                settingsPreferences.settings
+                    .map { it.lockScreenLyricsEnabled }
+                    .distinctUntilChanged()
+                    .collect { enabled ->
+                        val svc = Intent(this@MainActivity, com.lastwave.app.ui.lockscreen.LockScreenLyricsService::class.java)
+                        runCatching {
+                            if (enabled && android.provider.Settings.canDrawOverlays(this@MainActivity)) {
+                                startService(svc)
+                            } else {
+                                stopService(svc)
+                            }
+                        }
+                    }
+            }
+        }
         // Launch intents (play-from-search, shared/opened links, deep nav) must
         // only be consumed on the first creation. On rotation or config-change
         // recreation (savedInstanceState != null) re-running them would re-fire
