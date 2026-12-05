@@ -199,6 +199,23 @@ enum class DsdOutputMode(val id: String, val title: String, val subtitle: String
 const val CELLULAR_QUALITY_AUTO = 0
 const val DOWNLOAD_QUALITY_SELECT_AT_DOWNLOAD_TIME = -2
 
+/** Dynamic Island placements. */
+const val ISLAND_POSITION_TOP = "top"
+const val ISLAND_POSITION_BOTTOM = "bottom"
+val ISLAND_POSITIONS = setOf(ISLAND_POSITION_TOP, ISLAND_POSITION_BOTTOM)
+
+/** Dynamic Island densities. */
+const val ISLAND_SIZE_COMPACT = "compact"
+const val ISLAND_SIZE_EXPANDED = "expanded"
+val ISLAND_SIZES = setOf(ISLAND_SIZE_COMPACT, ISLAND_SIZE_EXPANDED)
+
+/** Dynamic Island looks. */
+const val ISLAND_STYLE_PILL = "pill"
+const val ISLAND_STYLE_WAVE = "wave"
+const val ISLAND_STYLE_CARD = "card"
+const val ISLAND_STYLE_BAR = "bar"
+val ISLAND_STYLES = setOf(ISLAND_STYLE_PILL, ISLAND_STYLE_WAVE, ISLAND_STYLE_CARD, ISLAND_STYLE_BAR)
+
 data class MiscSettings(
     /** When on, the app's accent color follows the dominant color of the
      *  currently-scrobbling track's artwork (Home's "now playing" track),
@@ -249,6 +266,16 @@ data class MiscSettings(
     val systemEffectsMode: Boolean = false,
     /** When true, shows floating button now playing instead of the bottom mini player card (Settings -> Experimental). */
     val buttonNowPlayingEnabled: Boolean = false,
+    /** Floating Dynamic Island now-playing capsule (Settings -> Now Playing). */
+    val dynamicIslandEnabled: Boolean = false,
+    /** Island placement: top / bottom. */
+    val dynamicIslandPosition: String = ISLAND_POSITION_TOP,
+    /** Island density: compact / expanded. */
+    val dynamicIslandSize: String = ISLAND_SIZE_COMPACT,
+    /** Island look: pill / wave / card / bar. */
+    val dynamicIslandStyle: String = ISLAND_STYLE_PILL,
+    /** Draws the current synced lyric line over the lock screen (overlay permission). */
+    val lockScreenLyricsEnabled: Boolean = false,
     /** Opt-in: show the active synced lyric line above the progress bar on Now Playing. */
     val nowPlayingMiniLyricsEnabled: Boolean = false,
     /** When true, shows synced music video option in the Now Playing menu (Settings -> Experimental). On by default. */
@@ -584,6 +611,11 @@ class SettingsPreferences @Inject constructor(
         val STORAGE_CACHE_LAST_CLEAR_FREED_BYTES = longPreferencesKey("lw_storage_cache_last_clear_freed_bytes")
         val SYSTEM_EFFECTS_MODE = booleanPreferencesKey("lw_system_effects_mode")
         val BUTTON_NOW_PLAYING_ENABLED = booleanPreferencesKey("lw_button_now_playing_enabled")
+        val DYNAMIC_ISLAND_ENABLED = booleanPreferencesKey("lw_dynamic_island_enabled")
+        val DYNAMIC_ISLAND_POSITION = stringPreferencesKey("lw_dynamic_island_position")
+        val DYNAMIC_ISLAND_SIZE = stringPreferencesKey("lw_dynamic_island_size")
+        val DYNAMIC_ISLAND_STYLE = stringPreferencesKey("lw_dynamic_island_style")
+        val LOCK_SCREEN_LYRICS_ENABLED = booleanPreferencesKey("lw_lock_screen_lyrics_enabled")
         val NOW_PLAYING_MINI_LYRICS_ENABLED = booleanPreferencesKey("lw_now_playing_mini_lyrics_enabled")
         val MUSIC_VIDEO_ENABLED = booleanPreferencesKey("lw_music_video_enabled")
         val MUSIC_VIDEO_FULL_BLEED = booleanPreferencesKey("lw_music_video_full_bleed")
@@ -672,6 +704,14 @@ class SettingsPreferences @Inject constructor(
                 downloadQuality = p.readSafely(Keys.DOWNLOAD_QUALITY)?.takeIf { it in DOWNLOAD_QUALITIES } ?: 27,
                 systemEffectsMode = p.readSafely(Keys.SYSTEM_EFFECTS_MODE) ?: false,
                 buttonNowPlayingEnabled = p.readSafely(Keys.BUTTON_NOW_PLAYING_ENABLED) ?: false,
+                dynamicIslandEnabled = p.readSafely(Keys.DYNAMIC_ISLAND_ENABLED) ?: false,
+                dynamicIslandPosition = p.readSafely(Keys.DYNAMIC_ISLAND_POSITION)
+                    ?.takeIf { it in ISLAND_POSITIONS } ?: ISLAND_POSITION_TOP,
+                dynamicIslandSize = p.readSafely(Keys.DYNAMIC_ISLAND_SIZE)
+                    ?.takeIf { it in ISLAND_SIZES } ?: ISLAND_SIZE_COMPACT,
+                dynamicIslandStyle = p.readSafely(Keys.DYNAMIC_ISLAND_STYLE)
+                    ?.takeIf { it in ISLAND_STYLES } ?: ISLAND_STYLE_PILL,
+                lockScreenLyricsEnabled = p.readSafely(Keys.LOCK_SCREEN_LYRICS_ENABLED) ?: false,
                 nowPlayingMiniLyricsEnabled = p.readSafely(Keys.NOW_PLAYING_MINI_LYRICS_ENABLED) ?: false,
                 musicVideoEnabled = p.readSafely(Keys.MUSIC_VIDEO_ENABLED) ?: true,
                 musicVideoFullBleed = p.readSafely(Keys.MUSIC_VIDEO_FULL_BLEED) ?: false,
@@ -1096,6 +1136,26 @@ class SettingsPreferences @Inject constructor(
 
     suspend fun setButtonNowPlayingEnabled(enabled: Boolean) {
         dataStore.edit { it[Keys.BUTTON_NOW_PLAYING_ENABLED] = enabled }
+    }
+
+    suspend fun setDynamicIslandEnabled(enabled: Boolean) {
+        dataStore.edit { it[Keys.DYNAMIC_ISLAND_ENABLED] = enabled }
+    }
+
+    suspend fun setDynamicIslandPosition(position: String) {
+        dataStore.edit { it[Keys.DYNAMIC_ISLAND_POSITION] = position }
+    }
+
+    suspend fun setDynamicIslandSize(size: String) {
+        dataStore.edit { it[Keys.DYNAMIC_ISLAND_SIZE] = size }
+    }
+
+    suspend fun setDynamicIslandStyle(style: String) {
+        dataStore.edit { it[Keys.DYNAMIC_ISLAND_STYLE] = style }
+    }
+
+    suspend fun setLockScreenLyricsEnabled(enabled: Boolean) {
+        dataStore.edit { it[Keys.LOCK_SCREEN_LYRICS_ENABLED] = enabled }
     }
 
     suspend fun setNowPlayingMiniLyricsEnabled(enabled: Boolean) {
