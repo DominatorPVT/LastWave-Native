@@ -213,6 +213,7 @@ jobs:
           if [ "$GRADLE_RC" -ne 0 ]; then
             grep -E '^e: ' phone_build.log | head -30 | while IFS= read -r l; do echo "::error::$l"; done || true
             grep -E 'FAILURE:|> Task.*FAILED|Caused by:' phone_build.log | head -15 | while IFS= read -r l; do echo "::error::$l"; done || true
+            grep -E '^> ' phone_build.log | head -25 | while IFS= read -r l; do echo "::error::$l"; done || true
             exit 1
           fi
           VERSION=$(grep 'versionName = ' app/build.gradle.kts | head -n1 | sed -E 's/.*"([^"]+)".*/\1/')
@@ -243,6 +244,7 @@ jobs:
           if [ "$GRADLE_RC" -ne 0 ]; then
             grep -E '^e: ' tv_build.log | head -30 | while IFS= read -r l; do echo "::error::$l"; done || true
             grep -E 'FAILURE:|> Task.*FAILED|Caused by:' tv_build.log | head -15 | while IFS= read -r l; do echo "::error::$l"; done || true
+            grep -E '^> ' tv_build.log | head -25 | while IFS= read -r l; do echo "::error::$l"; done || true
             exit 1
           fi
           VERSION=$(grep 'versionName = ' app/build.gradle.kts | head -n1 | sed -E 's/.*"([^"]+)".*/\1/')
