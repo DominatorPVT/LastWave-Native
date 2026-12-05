@@ -250,9 +250,8 @@ jobs:
           set -e
           echo "::notice::tv gradle rc=$GRADLE_RC variant=${BUILD_VARIANT:-UNSET}"
           if [ "$GRADLE_RC" -ne 0 ]; then
-            grep -E '^e: ' tv_build.log | head -30 | while IFS= read -r l; do echo "::error::$l"; done || true
-            grep -E 'FAILURE:|> Task.*FAILED|Caused by:' tv_build.log | head -15 | while IFS= read -r l; do echo "::error::$l"; done || true
-            grep -E '^> ' tv_build.log | head -25 | while IFS= read -r l; do echo "::error::$l"; done || true
+            tail -30 tv_build.log | while IFS= read -r l; do echo "::error::$l"; done || true
+            grep -E '^e: ' tv_build.log | head -15 | while IFS= read -r l; do echo "::error::$l"; done || true
             exit 1
           fi
           VERSION=$(grep 'versionName = ' app/build.gradle.kts | head -n1 | sed -E 's/.*"([^"]+)".*/\1/')
