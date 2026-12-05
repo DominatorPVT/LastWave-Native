@@ -290,19 +290,32 @@ jobs:
           TAG="v${APP_VERSION}"
           # Same version already released? Swap every asset for the fresh
           # build — the release always mirrors the latest successful run.
-          OLD_ASSETS=$(gh release view "$TAG" --json assets --jq '.assets[].name' 2>/dev/null || true)
-          if [ -n "$OLD_ASSETS" ]; then
-            while IFS= read -r a; do
-              gh release delete-asset "$TAG" "$a" -y || true
-            done <<< "$OLD_ASSETS"
-          fi
-          if gh release view "$TAG" --json id > /dev/null 2>&1; then
-            gh release upload "$TAG" final_apk/* --clobber
-          else
-            gh release create "$TAG" final_apk/* \
-              --target "$GITHUB_SHA" \
-              --title "LastWave v${APP_VERSION}" \
-              --notes "Automated build of ${GITHUB_SHA::7} (${BUILD_VARIANT} APKs)."
+          publish_release() {
+            OLD_ASSETS=$(gh release view "$TAG" --json assets --jq '.assets[].name' 2>/dev/null || true)
+            if [ -n "$OLD_ASSETS" ]; then
+              while IFS= read -r a; do
+                gh release delete-asset "$TAG" "$a" -y || true
+              done <<< "$OLD_ASSETS"
+            fi
+            if gh release view "$TAG" --json id > /dev/null 2>&1; then
+              gh release upload "$TAG" final_apk/* --clobber
+            else
+              gh release create "$TAG" final_apk/* \
+                --target "$GITHUB_SHA" \
+                --title "LastWave v${APP_VERSION}" \
+                --notes "Automated build of ${GITHUB_SHA::7} (${BUILD_VARIANT} APKs)."
+            fi
+          }
+          PUB_OK=0
+          for attempt in 1 2 3; do
+            if publish_release > publish.log 2>&1; then PUB_OK=1; break; fi
+            echo "::warning::Release publish attempt $attempt failed:"
+            tail -20 publish.log | while IFS= read -r l; do echo "::error::$l"; done || true
+            sleep 20
+          done
+          if [ "$PUB_OK" -ne 1 ]; then
+            echo "::error::Release publish failed after 3 attempts"
+            exit 1
           fi
           echo "::notice::Published $TAG ($(ls final_apk | tr '\n' ' '))"
           gh release view "$TAG" --json assets,url --jq '"Release: " + .url + " assets: " + ([.assets[].name] | join(", "))'
