@@ -119,9 +119,9 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
                     .map { it.lockScreenLyricsEnabled }
                     .distinctUntilChanged()
                     .collect { enabled ->
-                        val svc = Intent(this@MainActivity, com.lastwave.app.ui.lockscreen.LockScreenLyricsService::class.java)
+                        val svc = Intent(this@MainShellActivity, com.lastwave.app.ui.lockscreen.LockScreenLyricsService::class.java)
                         runCatching {
-                            if (enabled && android.provider.Settings.canDrawOverlays(this@MainActivity)) {
+                            if (enabled && android.provider.Settings.canDrawOverlays(this@MainShellActivity)) {
                                 startService(svc)
                             } else {
                                 stopService(svc)
