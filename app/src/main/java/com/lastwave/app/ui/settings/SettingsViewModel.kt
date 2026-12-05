@@ -717,6 +717,26 @@ class SettingsViewModel @Inject constructor(
         settingsPreferences.setButtonNowPlayingEnabled(enabled)
     }
 
+    fun setDynamicIslandEnabled(enabled: Boolean) = launchSettingsAction("update dynamic island setting") {
+        settingsPreferences.setDynamicIslandEnabled(enabled)
+    }
+
+    fun setDynamicIslandPosition(position: String) = launchSettingsAction("update dynamic island position") {
+        settingsPreferences.setDynamicIslandPosition(position)
+    }
+
+    fun setDynamicIslandSize(size: String) = launchSettingsAction("update dynamic island size") {
+        settingsPreferences.setDynamicIslandSize(size)
+    }
+
+    fun setDynamicIslandStyle(style: String) = launchSettingsAction("update dynamic island style") {
+        settingsPreferences.setDynamicIslandStyle(style)
+    }
+
+    fun setLockScreenLyricsEnabled(enabled: Boolean) = launchSettingsAction("update lock screen lyrics setting") {
+        settingsPreferences.setLockScreenLyricsEnabled(enabled)
+    }
+
     fun setNowPlayingMiniLyricsEnabled(enabled: Boolean) = launchSettingsAction("update mini lyrics setting") {
         settingsPreferences.setNowPlayingMiniLyricsEnabled(enabled)
     }

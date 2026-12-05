@@ -144,6 +144,7 @@ import androidx.compose.material.icons.rounded.BlurOn
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.HighQuality
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Usb
 import androidx.compose.material.icons.rounded.SpeakerPhone
@@ -532,6 +533,7 @@ fun SettingsScreen(
     var showLyricsSizeDialog by remember { mutableStateOf(false) }
     var showLyricsAutoHideDialog by remember { mutableStateOf(false) }
     var showTranslationLanguageDialog by remember { mutableStateOf(false) }
+    var showIslandLookDialog by remember { mutableStateOf(false) }
     var showLoudnessDialog by remember { mutableStateOf(false) }
     var showUsbBufferDialog by rememberSaveable(showUsbBuffer) { mutableStateOf(false) }
     var showDsdOutputModeDialog by remember { mutableStateOf(false) }
@@ -1857,6 +1859,80 @@ fun SettingsScreen(
                     }
                 }
             }
+                        item {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    SectionLabel("Now Playing")
+                    SettingsGroup(rowCount = 3) { index, position ->
+                        when (index) {
+                            0 -> SettingsToggleCard(
+                                icon = Icons.Rounded.Album,
+                                iconContainer = MaterialTheme.colorScheme.primaryContainer,
+                                iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                title = "Dynamic Island",
+                                subtitle = if (misc.dynamicIslandEnabled) {
+                                    "Floating island active • tap to open player"
+                                } else {
+                                    "iPhone-style now playing capsule"
+                                },
+                                checked = misc.dynamicIslandEnabled,
+                                onCheckedChange = viewModel::setDynamicIslandEnabled,
+                                position = position,
+                                isHighlighted = (highlightedSettingId == "appearance.dynamic_island"),
+                            )
+                            1 -> SettingsActionCard(
+                                icon = Icons.Rounded.Tune,
+                                iconContainer = MaterialTheme.colorScheme.secondaryContainer,
+                                iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                title = "Island look & position",
+                                subtitle = islandLookSubtitle(
+                                    misc.dynamicIslandStyle,
+                                    misc.dynamicIslandPosition,
+                                    misc.dynamicIslandSize,
+                                ),
+                                onClick = { showIslandLookDialog = true },
+                                position = position,
+                                isHighlighted = false,
+                            )
+                            2 -> SettingsToggleCard(
+                                icon = Icons.Rounded.Lock,
+                                iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
+                                iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
+                                title = "Lock Screen Lyrics",
+                                subtitle = if (misc.lockScreenLyricsEnabled) {
+                                    "Current line shows over the lock screen"
+                                } else {
+                                    "Off • Needs display-over-apps permission"
+                                },
+                                checked = misc.lockScreenLyricsEnabled,
+                                onCheckedChange = { enable ->
+                                    if (enable && !android.provider.Settings.canDrawOverlays(context)) {
+                                        runCatching {
+                                            context.startActivity(
+                                                Intent(
+                                                    android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                                    Uri.parse("package:" + context.packageName),
+                                                ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                                            )
+                                        }
+                                    } else {
+                                        viewModel.setLockScreenLyricsEnabled(enable)
+                                        val svc = Intent(
+                                            context,
+                                            com.lastwave.app.ui.lockscreen.LockScreenLyricsService::class.java,
+                                        )
+                                        runCatching {
+                                            if (enable) context.startService(svc) else context.stopService(svc)
+                                        }
+                                    }
+                                },
+                                position = position,
+                                isHighlighted = false,
+                            )
+                        }
+                    }
+                }
+            }
+
                         item {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     SectionLabel(stringResource(R.string.settings_canvas_enabled))
@@ -3187,6 +3263,69 @@ fun SettingsScreen(
         )
     }
 
+    // -- Dynamic Island look / position / size --
+    if (showIslandLookDialog) {
+        AlertDialog(
+            onDismissRequest = { showIslandLookDialog = false },
+            title = { Text("Dynamic Island") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = "Style",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(top = 6.dp),
+                    )
+                    listOf("pill" to "Pill", "wave" to "Wave", "card" to "Card", "bar" to "Bar").forEach { (id, label) ->
+                        Text(
+                            text = (if (misc.dynamicIslandStyle == id) "\u25CF  " else "\u25CB  ") + label,
+                            style = MaterialTheme.typography.bodyLarge,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { viewModel.setDynamicIslandStyle(id) }
+                                .padding(vertical = 8.dp),
+                        )
+                    }
+                    Text(
+                        text = "Position",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(top = 6.dp),
+                    )
+                    listOf("top" to "Top of screen", "bottom" to "Bottom of screen").forEach { (id, label) ->
+                        Text(
+                            text = (if (misc.dynamicIslandPosition == id) "\u25CF  " else "\u25CB  ") + label,
+                            style = MaterialTheme.typography.bodyLarge,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { viewModel.setDynamicIslandPosition(id) }
+                                .padding(vertical = 8.dp),
+                        )
+                    }
+                    Text(
+                        text = "Size",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(top = 6.dp),
+                    )
+                    listOf("compact" to "Compact", "expanded" to "Expanded").forEach { (id, label) ->
+                        Text(
+                            text = (if (misc.dynamicIslandSize == id) "\u25CF  " else "\u25CB  ") + label,
+                            style = MaterialTheme.typography.bodyLarge,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { viewModel.setDynamicIslandSize(id) }
+                                .padding(vertical = 8.dp),
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showIslandLookDialog = false }) { Text("Done") }
+            },
+        )
+    }
+
     if (showUsbBuffer && showUsbBufferDialog) {
         UsbBufferDurationDialog(
             bufferMs = usbBufferDurationMs,
@@ -3738,4 +3877,16 @@ fun SettingsScreen(
             }
         }
     }
+}
+
+private fun islandLookSubtitle(style: String, position: String, size: String): String {
+    val styleLabel = when (style) {
+        "wave" -> "Wave"
+        "card" -> "Card"
+        "bar" -> "Bar"
+        else -> "Pill"
+    }
+    val positionLabel = if (position == "bottom") "Bottom" else "Top"
+    val sizeLabel = if (size == "expanded") "Expanded" else "Compact"
+    return "$styleLabel \u2022 $positionLabel \u2022 $sizeLabel"
 }
