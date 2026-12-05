@@ -222,6 +222,14 @@ jobs:
           cp "app/build/outputs/apk/${BUILD_VARIANT}/app-${BUILD_VARIANT}.apk" "final_apk/LastWave-v${VERSION}-${BUILD_VARIANT}.apk" || { echo "::error::APK copy failed"; exit 1; }
           echo "::notice::phone apk copied"
 
+      - name: Upload Phone APK (available even if TV build fails)
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: LastWave-phone-apk
+          path: final_apk/*.apk
+          if-no-files-found: ignore
+
       - name: Build TV APK (universal, minSdk 23 for older TVs)
         env:
           ADDON_CLIENT_SECRET: ${{ secrets.ADDON_CLIENT_SECRET }}
