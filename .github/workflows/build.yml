@@ -371,8 +371,8 @@ jobs:
           set -e
           echo "::notice::tv gradle rc=$GRADLE_RC"
           if [ "$GRADLE_RC" -ne 0 ]; then
-            tail -30 tv_build.log | while IFS= read -r l; do echo "::error::$l"; done || true
-            grep -E '^e: ' tv_build.log | head -15 | while IFS= read -r l; do echo "::error::$l"; done || true
+            grep -A 14 'What went wrong' tv_build.log | head -16 | while IFS= read -r l; do echo "::error::$l"; done || true
+            grep -E '^e: |Caused by:|> Task.*FAILED' tv_build.log | head -15 | while IFS= read -r l; do echo "::error::$l"; done || true
             exit 1
           fi
 
