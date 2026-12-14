@@ -1,7 +1,15 @@
 package com.lastwave.app.tv
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -13,7 +21,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.focusRestorer
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -108,16 +121,30 @@ fun TvApp() {
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                         contentPadding = PaddingValues(4.dp),
                     ) {
-                        item { Text("LastWave", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(vertical = 16.dp)) }
+                        item {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                modifier = Modifier.padding(vertical = 16.dp),
+                            ) {
+                                Box(Modifier.size(16.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary))
+                                Text("LastWave", style = MaterialTheme.typography.headlineSmall)
+                            }
+                        }
                         if (route !in listOf(Screen.Splash.route, Screen.Login.route)) {
                             items(rail, key = { it.second }) { (title, target) ->
-                                TvButton(title, {
-                                    nav.navigate(target) {
-                                        popUpTo(Screen.MainShell.route) { saveState = true }
-                                        launchSingleTop = true
-                                        restoreState = true
-                                    }
-                                }, Modifier.fillMaxWidth())
+                                TvRailItem(
+                                    title = title,
+                                    active = route == target,
+                                    onClick = {
+                                        nav.navigate(target) {
+                                            popUpTo(Screen.MainShell.route) { saveState = true }
+                                            launchSingleTop = true
+                                            restoreState = true
+                                        }
+                                    },
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
                             }
                             if (nav.previousBackStackEntry != null) item { TvButton("Back", { nav.popBackStack() }) }
                         }
@@ -133,6 +160,55 @@ fun TvApp() {
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun TvRailItem(title: String, active: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    var focused by remember { mutableStateOf(false) }
+    val scale by animateFloatAsState(
+        targetValue = if (focused) 1.04f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMediumLow,
+        ),
+        label = "tvRailScale",
+    )
+    val shape = RoundedCornerShape(16.dp)
+    Surface(
+        modifier = modifier
+            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .onFocusChanged { focused = it.isFocused }
+            .clip(shape)
+            .clickable(onClick = onClick),
+        shape = shape,
+        color = when {
+            focused -> MaterialTheme.colorScheme.primaryContainer
+            active -> MaterialTheme.colorScheme.secondaryContainer
+            else -> MaterialTheme.colorScheme.surfaceContainer
+        },
+        contentColor = when {
+            focused -> MaterialTheme.colorScheme.onPrimaryContainer
+            active -> MaterialTheme.colorScheme.onSecondaryContainer
+            else -> MaterialTheme.colorScheme.onSurface
+        },
+        border = BorderStroke(
+            2.dp,
+            when {
+                focused -> MaterialTheme.colorScheme.primary
+                active -> MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)
+                else -> Color.Transparent
+            },
+        ),
+    ) {
+        Box(
+            Modifier
+                .padding(horizontal = 20.dp, vertical = 12.dp)
+                .defaultMinSize(minHeight = 52.dp),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
 }

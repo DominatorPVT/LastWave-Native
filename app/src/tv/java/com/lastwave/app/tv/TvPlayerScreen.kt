@@ -30,6 +30,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.focusRequester
@@ -105,7 +106,8 @@ fun TvNowPlayingScreen(
                             ArtworkImage(
                                 name = track.title, artist = track.artist, embeddedUrl = track.artworkUrl,
                                 fallbackIcon = Icons.Rounded.MusicNote, decodeSizePx = 640,
-                                modifier = Modifier.size(216.dp).clip(RoundedCornerShape(12.dp))
+                                modifier = Modifier.size(216.dp).shadow(16.dp, RoundedCornerShape(28.dp))
+                                    .clip(RoundedCornerShape(28.dp))
                                     .background(MaterialTheme.colorScheme.surfaceContainerHigh),
                             )
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
