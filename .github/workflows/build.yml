@@ -378,6 +378,8 @@ jobs:
 
       - name: Stage TV APK
         run: |
+          VERSION=$(grep 'versionName = ' app/build.gradle.kts | head -n1 | sed -E 's/.*"([^"]+)".*/\1/')
+          echo "APP_VERSION=$VERSION" >> "$GITHUB_ENV"
           if [ -f "app/build/outputs/apk/release/app-release-signed.apk" ]; then
             cp app/build/outputs/apk/release/app-release-signed.apk final_apk/LastWave-TV-v${VERSION}-release.apk
           elif [ -f "app/build/outputs/apk/release/app-release.apk" ]; then
