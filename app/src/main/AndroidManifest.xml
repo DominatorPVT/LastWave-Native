@@ -3,7 +3,7 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-sdk
-        tools:overrideLibrary="com.decent.usbaudio,androidx.compose.material3.ripple,androidx.compose.material3,androidx.datastore.datastore.core,androidx.datastore.datastore.preferences,androidx.datastore.datastore" />
+        tools:overrideLibrary="com.decent.usbaudio,androidx.compose.material3.ripple,androidx.compose.material3,androidx.datastore.core,androidx.datastore.preferences,androidx.datastore.datastore,androidx.datastore.core.okio" />
 
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- In-app updates install the GitHub release APK through PackageInstaller. -->
