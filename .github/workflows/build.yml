@@ -450,13 +450,13 @@ jobs:
           set -e
           echo "::notice::phone gradle rc=$GRADLE_RC"
           if [ "$GRADLE_RC" -ne 0 ]; then
-            grep -A 14 'What went wrong' phone_build.log | head -16 | while IFS= read -r l; do echo "::error::$l"; done || true
             {
               echo "## phone build errors"
-              tr '\r' '\n' < phone_build.log | sed 's/\x1b\[[0-9;]*m//g' | grep -E 'e: |error: ' | tail -40 || true
+              tr '\r' '\n' < phone_build.log | sed 's/\x1b\[[0-9;]*m//g' | grep -E '^\s*e: |error: ' | head -10 || true
               echo "## phone log tail"
               tr '\r' '\n' < phone_build.log | sed 's/\x1b\[[0-9;]*m//g' | grep -v '^\s*$' | tail -40 || true
             } >> "$GITHUB_STEP_SUMMARY" || true
+            tr '\r' '\n' < phone_build.log | sed 's/\x1b\[[0-9;]*m//g' | grep -E '^\s*e: ' | head -10 | while IFS= read -r l; do echo "::error::$l"; done || true
             exit 1
           fi
 
@@ -525,13 +525,13 @@ jobs:
           set -e
           echo "::notice::tv gradle rc=$GRADLE_RC"
           if [ "$GRADLE_RC" -ne 0 ]; then
-            grep -A 14 'What went wrong' tv_build.log | head -16 | while IFS= read -r l; do echo "::error::$l"; done || true
             {
               echo "## tv build errors"
-              tr '\r' '\n' < tv_build.log | sed 's/\x1b\[[0-9;]*m//g' | grep -E 'e: |error: ' | tail -40 || true
+              tr '\r' '\n' < tv_build.log | sed 's/\x1b\[[0-9;]*m//g' | grep -E '^\s*e: |error: ' | head -10 || true
               echo "## tv log tail"
               tr '\r' '\n' < tv_build.log | sed 's/\x1b\[[0-9;]*m//g' | grep -v '^\s*$' | tail -40 || true
             } >> "$GITHUB_STEP_SUMMARY" || true
+            tr '\r' '\n' < tv_build.log | sed 's/\x1b\[[0-9;]*m//g' | grep -E '^\s*e: ' | head -10 | while IFS= read -r l; do echo "::error::$l"; done || true
             exit 1
           fi
 
