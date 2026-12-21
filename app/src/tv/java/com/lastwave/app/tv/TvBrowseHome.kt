@@ -235,7 +235,6 @@ fun TvHomeScreen(onNavigate: (String) -> Unit, viewModel: FeedViewModel = hiltVi
                     subtitle = hero.artist.displayName,
                     artworkUrl = hero.artworkUrl,
                     onPlay = { play { viewModel.playRecentQueue(feed.jumpBackIn, 0) } },
-                    actions = { TvTrackActionsButton(hero.toPlayableTrack()) },
                 )
             }
         }
