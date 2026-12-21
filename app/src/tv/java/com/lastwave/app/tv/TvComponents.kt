@@ -1,5 +1,10 @@
 package com.lastwave.app.tv
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -18,6 +23,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -70,21 +76,53 @@ private fun TvAction(
             else if (memory.lastFocused == focusIdentity) requester.requestFocus()
         }
     }
-    val shape = RoundedCornerShape(16.dp)
+    val cardShape = RoundedCornerShape(16.dp)
+    val scale by animateFloatAsState(
+        targetValue = if (focused) 1.05f else 1f,
+        animationSpec = tvSpring(TvSpringPreset.SNAPPY),
+        label = "tvFocusScale",
+    )
+    val elevation by animateFloatAsState(
+        targetValue = if (focused) 10f else 0f,
+        animationSpec = tvTween(TvDuration.FAST),
+        label = "tvFocusElevation",
+    )
+    val container by animateColorAsState(
+        targetValue = if (focused) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer,
+        animationSpec = tween(durationMillis = 160),
+        label = "tvFocusContainer",
+    )
+    val contentColor by animateColorAsState(
+        targetValue = if (focused) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+        animationSpec = tween(durationMillis = 160),
+        label = "tvFocusContent",
+    )
     Surface(
         modifier = modifier
-            .graphicsLayer { scaleX = if (focused) 1.025f else 1f; scaleY = scaleX }
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+                shadowElevation = elevation
+                shape = cardShape
+            }
             .focusRequester(requester)
             .onFocusChanged {
                 focused = it.isFocused
                 if (it.isFocused && !inDialog) memory.lastFocused = focusIdentity
             }
-            .clip(shape)
+            .clip(cardShape)
             .clickable(onClick = onClick),
-        shape = shape,
-        color = if (focused) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer,
-        contentColor = if (focused) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
-        border = BorderStroke(2.dp, if (focused) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainer),
+        shape = cardShape,
+        color = container,
+        contentColor = contentColor,
+        border = BorderStroke(
+            2.dp,
+            animateColorAsState(
+                targetValue = if (focused) TvGlass.BorderFocused else TvGlass.BorderSubtle,
+                animationSpec = tvTween(TvDuration.NORMAL),
+                label = "tvFocusBorder",
+            ).value,
+        ),
     ) { content() }
 }
 
@@ -116,7 +154,7 @@ fun TvArtwork(url: String?, modifier: Modifier = Modifier) {
         model = ImageRequest.Builder(LocalContext.current).data(url).size(640).crossfade(false).build(),
         contentDescription = null,
         contentScale = ContentScale.Crop,
-        modifier = modifier.clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh),
+        modifier = modifier.clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh),
     )
 }
 
@@ -128,7 +166,7 @@ fun TvCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    TvAction("$title:$subtitle", onClick, modifier.width(180.dp)) {
+    TvAction("$title:$subtitle", onClick, modifier.width(200.dp)) {
         Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             TvArtwork(artworkUrl, Modifier.fillMaxWidth().aspectRatio(1f))
             Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
