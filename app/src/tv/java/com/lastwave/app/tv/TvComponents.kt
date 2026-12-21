@@ -1,6 +1,8 @@
 package com.lastwave.app.tv
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -87,6 +89,22 @@ private fun TvAction(
         animationSpec = tvTween(TvDuration.FAST),
         label = "tvFocusElevation",
     )
+    // Haptic-style ripple: on focus the border flashes the accent colour and
+    // settles into the standard white focus ring as the motion ends.
+    val ripple = remember { Animatable(1f) }
+    LaunchedEffect(focused) {
+        if (focused) {
+            ripple.snapTo(0f)
+            ripple.animateTo(1f, tween(durationMillis = 600, easing = FastOutSlowInEasing))
+        } else {
+            ripple.snapTo(1f)
+        }
+    }
+    val focusBorderColor = if (focused) {
+        androidx.compose.ui.graphics.lerp(MaterialTheme.colorScheme.primary, TvGlass.BorderFocused, ripple.value)
+    } else {
+        TvGlass.BorderSubtle
+    }
     val container by animateColorAsState(
         targetValue = if (focused) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer,
         animationSpec = tween(durationMillis = 160),
@@ -115,14 +133,7 @@ private fun TvAction(
         shape = cardShape,
         color = container,
         contentColor = contentColor,
-        border = BorderStroke(
-            2.dp,
-            animateColorAsState(
-                targetValue = if (focused) TvGlass.BorderFocused else TvGlass.BorderSubtle,
-                animationSpec = tvTween(TvDuration.NORMAL),
-                label = "tvFocusBorder",
-            ).value,
-        ),
+        border = BorderStroke(2.dp, focusBorderColor),
     ) { content() }
 }
 

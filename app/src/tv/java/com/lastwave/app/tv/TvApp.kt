@@ -3,11 +3,13 @@ package com.lastwave.app.tv
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -26,7 +28,11 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
+import com.lastwave.app.ui.common.ArtworkImage
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.MusicNote
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -103,9 +109,9 @@ fun TvApp() {
         MaterialTheme(colorScheme = MaterialTheme.colorScheme, typography = tvType, shapes = MaterialTheme.shapes) {
             val nowPlayingState by remember(player) {
                 player.fullPlayerState
-                    .map { Pair(it.current?.artworkUrl, it.isPlaying) }
+                    .map { Triple(it.current?.artworkUrl, it.isPlaying, it.current?.title) }
                     .distinctUntilChanged()
-            }.collectAsStateWithLifecycle(initialValue = player.fullPlayerState.value.let { Pair(it.current?.artworkUrl, it.isPlaying) })
+            }.collectAsStateWithLifecycle(initialValue = player.fullPlayerState.value.let { Triple(it.current?.artworkUrl, it.isPlaying, it.current?.title) })
             Surface(Modifier.fillMaxSize()) {
                 Box(Modifier.fillMaxSize().tvCanvasBackdrop(nowPlayingState.first)) {
                     Column(Modifier.fillMaxSize().padding(horizontal = 38.dp, vertical = 18.dp)) {
@@ -128,6 +134,16 @@ fun TvApp() {
                             Box(Modifier.weight(1f).fillMaxWidth().focusRequester(contentFocus)) { TvNavHost(nav) }
                         } else {
                             Box(Modifier.weight(1f).fillMaxWidth()) { TvNavHost(nav) }
+                        }
+                        if (route !in listOf(Screen.Splash.route, Screen.Login.route, "tv_player") && nowPlayingState.third != null) {
+                            TvMiniPlayer(
+                                title = nowPlayingState.third.orEmpty(),
+                                artworkUrl = nowPlayingState.first,
+                                playing = nowPlayingState.second,
+                                onClick = { nav.navigate("tv_player") { launchSingleTop = true } },
+                                onToggle = { player.player.togglePlayPause() },
+                                onNext = { player.player.next() },
+                            )
                         }
                     }
                     addTrack?.let { track -> TvAddToPlaylistDialog(track, { addTrack = null }, player) }
@@ -275,5 +291,54 @@ private fun TvTabPill(
     ) {
         Text(label, style = MaterialTheme.typography.titleMedium, color = contentColor, maxLines = 1)
         trailing?.invoke()
+    }
+}
+
+@Composable
+private fun TvMiniPlayer(
+    title: String,
+    artworkUrl: String?,
+    playing: Boolean,
+    onClick: () -> Unit,
+    onToggle: () -> Unit,
+    onNext: () -> Unit,
+) {
+    Surface(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 6.dp),
+        shape = RoundedCornerShape(18.dp),
+        color = TvGlass.Bar,
+        border = BorderStroke(1.dp, TvGlass.BorderSubtle),
+    ) {
+        Row(
+            Modifier
+                .clickable(onClick = onClick)
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            ArtworkImage(
+                name = title,
+                artist = "",
+                embeddedUrl = artworkUrl,
+                fallbackIcon = Icons.Rounded.MusicNote,
+                decodeSizePx = 128,
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(10.dp)),
+            )
+            Text(
+                title,
+                Modifier.weight(1f),
+                style = MaterialTheme.typography.titleMedium,
+                color = TvGlass.TextPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            TvMiniEqualizer(active = playing)
+            TvTabPill(if (playing) "Pause" else "Play", false, onToggle)
+            TvTabPill("Next", false, onNext)
+        }
     }
 }

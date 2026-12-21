@@ -2,12 +2,28 @@
 
 package com.lastwave.app.tv
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
@@ -18,6 +34,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.unit.dp
+import com.lastwave.app.ui.common.ArtworkImage
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lastwave.app.data.music.HomeShelf
@@ -211,6 +228,17 @@ fun TvHomeScreen(onNavigate: (String) -> Unit, viewModel: FeedViewModel = hiltVi
                 }
             }
         }
+        feed.jumpBackIn.firstOrNull()?.takeIf { !state.isLoading && !state.isChipLoading }?.let { hero ->
+            item(key = "home_hero") {
+                TvHomeHero(
+                    title = hero.name,
+                    subtitle = hero.artist.displayName,
+                    artworkUrl = hero.artworkUrl,
+                    onPlay = { play { viewModel.playRecentQueue(feed.jumpBackIn, 0) } },
+                    actions = { TvTrackActionsButton(hero.toPlayableTrack()) },
+                )
+            }
+        }
         if (state.isLoading || state.isChipLoading) item(key = "loading") { TvMessage("Loading music…") }
         state.error?.let { error -> item(key = "error") { TvMessage(error, viewModel::refresh) } }
         orderedRows.forEachIndexed { index, row ->
@@ -247,6 +275,69 @@ internal fun tvHomeShelfCards(shelf: HomeShelf, viewModel: FeedViewModel, onNavi
             }
             is HomeShelfItem.PodcastShow -> TvBrowseCard(item.title, item.author, item.artworkUrl) {
                 onNavigate(Screen.PodcastShow.createRoute(item.browseId))
+            }
+        }
+    }
+}
+
+@Composable
+private fun TvHomeHero(
+    title: String,
+    subtitle: String,
+    artworkUrl: String?,
+    onPlay: () -> Unit,
+    actions: (@Composable () -> Unit)? = null,
+) {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(320.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .clickable(onClick = onPlay),
+    ) {
+        ArtworkImage(
+            name = title,
+            artist = subtitle,
+            embeddedUrl = artworkUrl,
+            fallbackIcon = Icons.Rounded.MusicNote,
+            decodeSizePx = 640,
+            modifier = Modifier.fillMaxSize(),
+        )
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        listOf(Color.Transparent, Color.Black.copy(alpha = 0.82f)),
+                    ),
+                ),
+        )
+        Column(
+            Modifier
+                .align(Alignment.BottomStart)
+                .padding(28.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text("Featured", style = MaterialTheme.typography.labelLarge, color = Color(0xFFDCFF6E))
+            Text(
+                title,
+                style = MaterialTheme.typography.headlineMedium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                subtitle,
+                style = MaterialTheme.typography.titleMedium,
+                color = Color.White.copy(alpha = 0.85f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TvButton("Play now", onPlay)
+                actions?.invoke()
             }
         }
     }
