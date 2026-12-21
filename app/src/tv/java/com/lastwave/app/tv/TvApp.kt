@@ -1,16 +1,16 @@
 package com.lastwave.app.tv
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -18,9 +18,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
@@ -60,8 +60,6 @@ fun TvApp() {
     val artists: ArtistAlbumNavBridge = hiltViewModel()
     val genres: GenreExplorerNavBridge = hiltViewModel()
     val genre by genres.pendingGenre.collectAsStateWithLifecycle()
-    val mixes: MixLauncherNavBridge = hiltViewModel()
-    val seed by mixes.mixLauncher.pendingSeed.collectAsStateWithLifecycle()
     val navigate: (String) -> Unit = { target -> nav.navigate(target) { launchSingleTop = true } }
 
     LaunchedEffect(pendingRoute, route) {
@@ -83,7 +81,6 @@ fun TvApp() {
         if (playbackNotice != null) { delay(4_000); playbackNotice = null }
     }
     LaunchedEffect(genre) { if (genre != null) navigate(Screen.Genres.route) }
-    LaunchedEffect(seed) { if (seed != null) navigate(Screen.Create.route) }
 
     val type = MaterialTheme.typography
     val tvType = remember(type) {
@@ -146,7 +143,6 @@ fun TvApp() {
         }
     }
 }
-
 
 @Composable
 private fun TvTopBar(

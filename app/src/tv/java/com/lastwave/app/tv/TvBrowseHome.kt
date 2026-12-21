@@ -48,7 +48,7 @@ internal fun LazyListScope.tvBrowseRow(title: String, cards: List<TvBrowseCard>,
             ) {
                 itemsIndexed(cards, key = { index, card -> "$index:${card.title}" }) { _, card ->
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TvCard(card.title, card.subtitle, card.artwork, card.action, Modifier.width(200.dp))
+                        TvCard(card.title, card.subtitle, card.artwork, card.action, Modifier.width(180.dp))
                         card.playable?.let { TvTrackActionsButton(it) }
                     }
                 }
@@ -88,7 +88,6 @@ fun TvHomeScreen(onNavigate: (String) -> Unit, viewModel: FeedViewModel = hiltVi
             TvBrowseCard(tile.title, tile.subtitle, tile.artworkUrl) {
                 when {
                     tile.collection == "radio" -> onNavigate(Screen.Discover.route)
-                    tile.collection == "mix" -> onNavigate(Screen.Create.route)
                     tile.collection == "my_mix" -> play {
                         if (tile.playlistId != null) viewModel.playPlaylistById(tile.playlistId, tile.title)
                         else viewModel.playInfiniteRadio()

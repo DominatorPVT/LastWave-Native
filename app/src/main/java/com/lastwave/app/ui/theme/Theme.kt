@@ -17,6 +17,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -28,12 +30,15 @@ import com.lastwave.app.data.repository.ThemeUiState
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.staticCompositionLocalOf
+import com.lastwave.app.data.local.AppFont
 import com.lastwave.app.data.local.ThemeMode
 
 /** Shared composition local indicating whether the active theme is dark mode. */
 val LocalIsDarkTheme = staticCompositionLocalOf { true }
 /** Shared composition local indicating whether bottom navigation tabs are hidden. */
 val LocalHideNavTabs = staticCompositionLocalOf { false }
+/** Selected custom app typeface (Settings > Appearance > App Font). */
+val LocalAppFont = staticCompositionLocalOf { AppFont.GOOGLE_SANS_FLEX }
 /** Settings "Use Bold Font": every text, lyrics included, drawn heavier. */
 val LocalUseBoldFont = staticCompositionLocalOf { false }
 
@@ -65,6 +70,12 @@ fun LastWaveTheme(
     // and froze the full player opening on a new song for ~0.5 s.
     val activeColorScheme = if (isDark) themeState.darkColorScheme else themeState.lightColorScheme
 
+    // A screen that paints its own surface (the full player) can state what its bar
+    // icons need; this theme is still the one place that writes the window, so a
+    // theme update re-applies the override instead of undoing it.
+    val darkIconsOverride by SystemBarIconAppearance.darkIconsOverride.collectAsState()
+    val darkIcons = darkIconsOverride ?: !isDark
+
     val view = LocalView.current
     if (!view.isInEditMode) {
         SideEffect {
@@ -72,8 +83,8 @@ fun LastWaveTheme(
             runCatching {
                 window.statusBarColor = android.graphics.Color.TRANSPARENT
                 window.navigationBarColor = android.graphics.Color.TRANSPARENT
-                WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !isDark
-                WindowCompat.getInsetsController(window, view).isAppearanceLightNavigationBars = !isDark
+                WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = darkIcons
+                WindowCompat.getInsetsController(window, view).isAppearanceLightNavigationBars = darkIcons
                 if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
                     window.isStatusBarContrastEnforced = false
                     window.isNavigationBarContrastEnforced = false
@@ -85,11 +96,7 @@ fun LastWaveTheme(
     MaterialExpressiveTheme(
         colorScheme = activeColorScheme,
         motionScheme = MotionScheme.expressive(),
-        typography = when {
-            !themeState.useCustomFont -> if (themeState.useBoldFont) SystemBoldTypography else SystemTypography
-            themeState.useBoldFont -> LastWaveBoldTypography
-            else -> LastWaveTypography
-        },
+        typography = appTypography(themeState.appFont, themeState.useBoldFont),
         shapes = LastWaveShapes,
     ) {
         Surface(
@@ -129,6 +136,7 @@ fun LastWaveTheme(
                 LocalLiquidGlass provides themeState.liquidGlass,
                 LocalMd3NavBar provides themeState.md3NavBar,
                 LocalHideNavTabs provides themeState.hideNavTabs,
+                LocalAppFont provides themeState.appFont,
                 LocalUseBoldFont provides themeState.useBoldFont,
                 LocalIsDarkTheme provides isDark,
             ) {
