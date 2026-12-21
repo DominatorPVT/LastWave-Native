@@ -79,15 +79,12 @@ private fun TvAction(
     val cardShape = RoundedCornerShape(16.dp)
     val scale by animateFloatAsState(
         targetValue = if (focused) 1.05f else 1f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMediumLow,
-        ),
+        animationSpec = tvSpring(TvSpringPreset.SNAPPY),
         label = "tvFocusScale",
     )
     val elevation by animateFloatAsState(
         targetValue = if (focused) 10f else 0f,
-        animationSpec = tween(durationMillis = 180),
+        animationSpec = tvTween(TvDuration.FAST),
         label = "tvFocusElevation",
     )
     val container by animateColorAsState(
@@ -118,7 +115,14 @@ private fun TvAction(
         shape = cardShape,
         color = container,
         contentColor = contentColor,
-        border = BorderStroke(2.dp, if (focused) MaterialTheme.colorScheme.primary else Color.Transparent),
+        border = BorderStroke(
+            2.dp,
+            animateColorAsState(
+                targetValue = if (focused) TvGlass.BorderFocused else TvGlass.BorderSubtle,
+                animationSpec = tvTween(TvDuration.NORMAL),
+                label = "tvFocusBorder",
+            ).value,
+        ),
     ) { content() }
 }
 

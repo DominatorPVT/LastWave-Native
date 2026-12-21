@@ -2,17 +2,15 @@ package com.lastwave.app.tv
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -20,13 +18,13 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -43,6 +41,8 @@ import com.lastwave.app.ui.player.LocalMusicPlayer
 import com.lastwave.app.ui.player.PlayerViewModel
 import com.lastwave.app.ui.theme.LocalLiquidGlass
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.delay
 
 @Composable
@@ -104,58 +104,41 @@ fun TvApp() {
         LocalLiquidGlass provides false,
     ) {
         MaterialTheme(colorScheme = MaterialTheme.colorScheme, typography = tvType, shapes = MaterialTheme.shapes) {
+            val nowPlayingState by remember(player) {
+                player.fullPlayerState
+                    .map { Pair(it.current?.artworkUrl, it.isPlaying) }
+                    .distinctUntilChanged()
+            }.collectAsStateWithLifecycle(initialValue = player.fullPlayerState.value.let { Pair(it.current?.artworkUrl, it.isPlaying) })
             Surface(Modifier.fillMaxSize()) {
-                Row(Modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 27.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                    val rail = listOf(
-                        "Home" to Screen.MainShell.route,
-                        "Library" to Screen.Playlist.route,
-                        "Search" to Screen.Search.createRoute(),
-                        "Now Playing" to "tv_player",
-                        "Automix" to "tv_automix",
-                        "Explore" to "tv_explore",
-                        "Settings" to Screen.Settings.route,
-                    )
-                    val railFocus = remember { FocusRequester() }
-                    LazyColumn(
-                        Modifier.width(156.dp).fillMaxHeight().focusRequester(railFocus).focusRestorer().focusGroup(),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                        contentPadding = PaddingValues(4.dp),
-                    ) {
-                        item {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                modifier = Modifier.padding(vertical = 16.dp),
-                            ) {
-                                Box(Modifier.size(16.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary))
-                                Text("LastWave", style = MaterialTheme.typography.headlineSmall)
-                            }
-                        }
+                Box(Modifier.fillMaxSize().tvCanvasBackdrop(nowPlayingState.first)) {
+                    Column(Modifier.fillMaxSize().padding(horizontal = 38.dp, vertical = 18.dp)) {
                         if (route !in listOf(Screen.Splash.route, Screen.Login.route)) {
-                            items(rail, key = { it.second }) { (title, target) ->
-                                TvRailItem(
-                                    title = title,
-                                    active = route == target,
-                                    onClick = {
-                                        nav.navigate(target) {
-                                            popUpTo(Screen.MainShell.route) { saveState = true }
-                                            launchSingleTop = true
-                                            restoreState = true
-                                        }
-                                    },
-                                    modifier = Modifier.fillMaxWidth(),
-                                )
-                            }
-                            if (nav.previousBackStackEntry != null) item { TvButton("Back", { nav.popBackStack() }) }
+                            val contentFocus = remember { FocusRequester() }
+                            TvTopBar(
+                                route = route,
+                                playing = nowPlayingState.second,
+                                canGoBack = nav.previousBackStackEntry != null,
+                                onNavigate = { target ->
+                                    nav.navigate(target) {
+                                        popUpTo(Screen.MainShell.route) { saveState = true }
+                                        launchSingleTop = true
+                                        restoreState = true
+                                    }
+                                },
+                                onBack = { nav.popBackStack() },
+                                contentFocus = contentFocus,
+                            )
+                            Box(Modifier.weight(1f).fillMaxWidth().focusRequester(contentFocus)) { TvNavHost(nav) }
+                        } else {
+                            Box(Modifier.weight(1f).fillMaxWidth()) { TvNavHost(nav) }
                         }
                     }
-                    Box(Modifier.weight(1f).fillMaxHeight()) { TvNavHost(nav) }
-                }
-                addTrack?.let { track -> TvAddToPlaylistDialog(track, { addTrack = null }, player) }
-                playbackNotice?.let { message ->
-                    Box(Modifier.fillMaxSize().padding(48.dp), contentAlignment = Alignment.BottomCenter) {
-                        Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.inverseSurface, contentColor = MaterialTheme.colorScheme.inverseOnSurface) {
-                            Text(message, Modifier.padding(16.dp), style = MaterialTheme.typography.titleMedium)
+                    addTrack?.let { track -> TvAddToPlaylistDialog(track, { addTrack = null }, player) }
+                    playbackNotice?.let { message ->
+                        Box(Modifier.fillMaxSize().padding(48.dp), contentAlignment = Alignment.BottomCenter) {
+                            Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.inverseSurface, contentColor = MaterialTheme.colorScheme.inverseOnSurface) {
+                                Text(message, Modifier.padding(16.dp), style = MaterialTheme.typography.titleMedium)
+                            }
                         }
                     }
                 }
@@ -164,51 +147,137 @@ fun TvApp() {
     }
 }
 
+
 @Composable
-private fun TvRailItem(title: String, active: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun TvTopBar(
+    route: String?,
+    playing: Boolean,
+    canGoBack: Boolean,
+    onNavigate: (String) -> Unit,
+    onBack: () -> Unit,
+    contentFocus: FocusRequester,
+) {
+    val tabs = listOf(
+        "Home" to Screen.MainShell.route,
+        "Library" to Screen.Playlist.route,
+        "Search" to Screen.Search.createRoute(),
+        "Explore" to "tv_explore",
+    )
+    val actions = listOf(
+        "Now Playing" to "tv_player",
+        "Automix" to "tv_automix",
+        "Settings" to Screen.Settings.route,
+    )
+    val tabFocus = remember { FocusRequester() }
+    Box(Modifier.fillMaxWidth().padding(bottom = 18.dp)) {
+        Row(
+            modifier = Modifier.align(Alignment.CenterStart),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Box(Modifier.size(14.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary))
+            Text("LastWave", style = MaterialTheme.typography.headlineSmall, color = TvGlass.TextPrimary)
+        }
+        Row(
+            modifier = Modifier
+                .align(Alignment.Center)
+                .clip(CircleShape)
+                .background(TvGlass.Bar)
+                .padding(4.dp)
+                .focusRestorer(tabFocus)
+                .focusGroup(),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            tabs.forEach { (label, target) ->
+                TvTabPill(
+                    label = label,
+                    selected = route == target,
+                    hoverSwitch = true,
+                    onClick = { onNavigate(target) },
+                    modifier = Modifier.focusProperties { down = contentFocus },
+                )
+            }
+            actions.forEach { (label, target) ->
+                TvTabPill(
+                    label = label,
+                    selected = route == target,
+                    hoverSwitch = false,
+                    onClick = { onNavigate(target) },
+                    trailing = if (label == "Now Playing" && playing) {
+                        { TvMiniEqualizer(active = true) }
+                    } else {
+                        null
+                    },
+                    modifier = Modifier.focusProperties { down = contentFocus },
+                )
+            }
+        }
+        if (canGoBack) {
+            TvTabPill(
+                label = "Back",
+                selected = false,
+                onClick = onBack,
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .focusProperties { down = contentFocus },
+            )
+        }
+    }
+}
+
+@Composable
+private fun TvTabPill(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    hoverSwitch: Boolean = false,
+    trailing: (@Composable () -> Unit)? = null,
+) {
     var focused by remember { mutableStateOf(false) }
+    LaunchedEffect(focused) {
+        if (hoverSwitch && focused) {
+            kotlinx.coroutines.delay(140)
+            onClick()
+        }
+    }
     val scale by animateFloatAsState(
         targetValue = if (focused) 1.04f else 1f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMediumLow,
-        ),
-        label = "tvRailScale",
+        animationSpec = tvSpring(TvSpringPreset.SNAPPY),
+        label = "tvPillScale",
     )
-    val shape = RoundedCornerShape(16.dp)
-    Surface(
+    val background by animateColorAsState(
+        targetValue = when {
+            selected -> MaterialTheme.colorScheme.primary
+            focused -> TvGlass.OverlayFocused
+            else -> Color.Transparent
+        },
+        animationSpec = tvTween(TvDuration.NORMAL),
+        label = "tvPillBackground",
+    )
+    val contentColor by animateColorAsState(
+        targetValue = when {
+            selected -> MaterialTheme.colorScheme.onPrimary
+            focused -> TvGlass.TextPrimary
+            else -> TvGlass.TextSecondary
+        },
+        animationSpec = tvTween(TvDuration.NORMAL),
+        label = "tvPillContent",
+    )
+    Row(
         modifier = modifier
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .onFocusChanged { focused = it.isFocused }
-            .clip(shape)
-            .clickable(onClick = onClick),
-        shape = shape,
-        color = when {
-            focused -> MaterialTheme.colorScheme.primaryContainer
-            active -> MaterialTheme.colorScheme.secondaryContainer
-            else -> MaterialTheme.colorScheme.surfaceContainer
-        },
-        contentColor = when {
-            focused -> MaterialTheme.colorScheme.onPrimaryContainer
-            active -> MaterialTheme.colorScheme.onSecondaryContainer
-            else -> MaterialTheme.colorScheme.onSurface
-        },
-        border = BorderStroke(
-            2.dp,
-            when {
-                focused -> MaterialTheme.colorScheme.primary
-                active -> MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)
-                else -> Color.Transparent
-            },
-        ),
+            .clip(CircleShape)
+            .background(background)
+            .border(2.dp, if (focused) TvGlass.BorderFocused else Color.Transparent, CircleShape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 18.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Box(
-            Modifier
-                .padding(horizontal = 20.dp, vertical = 12.dp)
-                .defaultMinSize(minHeight = 52.dp),
-            contentAlignment = Alignment.CenterStart,
-        ) {
-            Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        }
+        Text(label, style = MaterialTheme.typography.titleMedium, color = contentColor, maxLines = 1)
+        trailing?.invoke()
     }
 }
