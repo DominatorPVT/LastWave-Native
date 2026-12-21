@@ -451,9 +451,8 @@ jobs:
           echo "::notice::phone gradle rc=$GRADLE_RC"
           if [ "$GRADLE_RC" -ne 0 ]; then
             grep -A 14 'What went wrong' phone_build.log | head -16 | while IFS= read -r l; do echo "::error::$l"; done || true
-            tr '\r' '\n' < phone_build.log | sed 's/\x1b\[[0-9;]*m//g' | grep -E 'e: |error: |Caused by:|> Task.*FAILED' | tail -30 | while IFS= read -r l; do echo "::error::$l"; done || true
-            echo '::error::--- last 20 log lines ---' || true
-            tr '\r' '\n' < phone_build.log | sed 's/\x1b\[[0-9;]*m//g' | grep -v '^\s*$' | tail -20 | while IFS= read -r l; do echo "::error::$l"; done || true
+            tr '\r' '\n' < phone_build.log | sed 's/\x1b\[[0-9;]*m//g' | grep -E 'e: |error: ' | tail -25 | base64 -w0 | fold -w 380 | while IFS= read -r l; do echo "::error::B64E:$l"; done || true
+            tr '\r' '\n' < phone_build.log | tail -25 | base64 -w0 | fold -w 380 | while IFS= read -r l; do echo "::error::B64T:$l"; done || true
             exit 1
           fi
 
@@ -523,9 +522,8 @@ jobs:
           echo "::notice::tv gradle rc=$GRADLE_RC"
           if [ "$GRADLE_RC" -ne 0 ]; then
             grep -A 14 'What went wrong' tv_build.log | head -16 | while IFS= read -r l; do echo "::error::$l"; done || true
-            tr '\r' '\n' < tv_build.log | sed 's/\x1b\[[0-9;]*m//g' | grep -E 'e: |error: |Caused by:|> Task.*FAILED' | tail -30 | while IFS= read -r l; do echo "::error::$l"; done || true
-            echo '::error::--- last 20 log lines ---' || true
-            tr '\r' '\n' < tv_build.log | sed 's/\x1b\[[0-9;]*m//g' | grep -v '^\s*$' | tail -20 | while IFS= read -r l; do echo "::error::$l"; done || true
+            tr '\r' '\n' < tv_build.log | sed 's/\x1b\[[0-9;]*m//g' | grep -E 'e: |error: ' | tail -25 | base64 -w0 | fold -w 380 | while IFS= read -r l; do echo "::error::B64E:$l"; done || true
+            tr '\r' '\n' < tv_build.log | tail -25 | base64 -w0 | fold -w 380 | while IFS= read -r l; do echo "::error::B64T:$l"; done || true
             exit 1
           fi
 
