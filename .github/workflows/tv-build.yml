@@ -1,0 +1,13 @@
+name: TV Build (push)
+
+on:
+  push:
+    branches: [ 'arena/**' ]
+
+jobs:
+  build:
+    uses: ./.github/workflows/build.yml
+    with:
+      build_only: true
+    permissions:
+      contents: write
