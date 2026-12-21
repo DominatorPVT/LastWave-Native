@@ -106,9 +106,9 @@ internal fun rememberTvArtworkTint(artworkUrl: String?): Color {
  */
 @Composable
 internal fun Modifier.tvCanvasBackdrop(artworkUrl: String?): Modifier {
+    val tint = rememberTvArtworkTint(artworkUrl)
     return drawBehind {
         drawRect(Brush.verticalGradient(listOf(TvGlass.CanvasTop, TvGlass.CanvasBottom)))
-        val tint = rememberTvArtworkTint(artworkUrl)
         if (tint != Color.Transparent) {
             drawRect(
                 Brush.radialGradient(
