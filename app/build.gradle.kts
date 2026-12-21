@@ -435,6 +435,14 @@ android {
 
     // Keep the phone variants and their source graph unchanged unless TV is requested.
     if (androidTv) {
+        // Older TV package installers (Android 6-8 era) fail to install APKs
+        // whose native libraries are stored uncompressed; ship them extracted
+        // so the same file installs on those TVs as well.
+        packaging {
+            jniLibs {
+                useLegacyPackaging = true
+            }
+        }
         sourceSets {
             getByName("main") {
                 java.srcDir("src/tv/java")

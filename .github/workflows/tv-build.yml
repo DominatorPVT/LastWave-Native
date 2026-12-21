@@ -144,6 +144,32 @@ jobs:
           fi
           ls -lh final_apk/
 
+      - name: Verify TV APK installability
+        run: |
+          SDKROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          APKSIGNER=$(find "$SDKROOT/build-tools" -maxdepth 2 -name apksigner 2>/dev/null | head -n1)
+          AAPT=$(find "$SDKROOT/build-tools" -maxdepth 2 -name aapt2 2>/dev/null | head -n1)
+          APK=$(ls final_apk/LastWave-TV-*.apk | head -n1)
+          {
+            echo "## TV APK install facts"
+            echo "\`$APK\`"
+            if [ -n "$AAPT" ]; then
+              "$AAPT" dump badging "$APK" 2>/dev/null | grep -E '^package:|sdkVersion:|targetSdkVersion:|native-code:|extractNativeLibs' || true
+            fi
+            if [ -n "$APKSIGNER" ]; then
+              if "$APKSIGNER" verify --print-certs "$APK" > /tmp/certs.txt 2>&1; then
+                echo "signature: VALID"
+                grep -m1 "Signer #1 certificate SHA-256" /tmp/certs.txt || true
+              else
+                echo "signature: FAILED"
+                head -10 /tmp/certs.txt || true
+              fi
+            else
+              echo "::warning::apksigner not found — signature not verified"
+            fi
+            echo "sha256: $(sha256sum "$APK" | cut -d' ' -f1)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Build Phone APK
         env:
           ADDON_CLIENT_SECRET: ${{ secrets.ADDON_CLIENT_SECRET }}
@@ -200,6 +226,7 @@ jobs:
             echo "::error::no TV APK staged — nothing to publish"
             exit 1
           fi
+          (cd final_apk && sha256sum *.apk > SHA256SUMS.txt)
           TAG="v${APP_VERSION}"
           publish_release() {
             OLD_ASSETS=$(gh release view "$TAG" --json assets --jq '.assets[].name' 2>/dev/null || true)
@@ -214,7 +241,7 @@ jobs:
               gh release create "$TAG" final_apk/* \
                 --target "$GITHUB_SHA" \
                 --title "LastWave v${APP_VERSION}" \
-                --notes "Automated build of ${GITHUB_SHA::7} (TV + phone)."
+                --notes "Automated build of ${GITHUB_SHA::7} (TV + phone). TV install: enable unknown sources for your file manager; if an older LastWave variant is installed, uninstall it first."
             fi
           }
           PUB_OK=0
