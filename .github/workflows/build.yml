@@ -11,16 +11,6 @@ on:
     paths-ignore:
       - '**.md'
       - 'Screenshot/**'
-  workflow_call:
-    inputs:
-      build_only:
-        description: Build the APK without running regression tests
-        type: boolean
-        default: false
-      tv_only:
-        description: Build the TV APK only (skip the phone APK)
-        type: boolean
-        default: false
   workflow_dispatch:
     inputs:
       build_only:
