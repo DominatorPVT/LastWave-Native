@@ -564,6 +564,16 @@ jobs:
           path: final_apk/*.apk
           if-no-files-found: error
 
+      - name: Upload build logs
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: build-logs
+          path: |
+            phone_build.log
+            tv_build.log
+          if-no-files-found: ignore
+
       - name: Publish APKs to GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
