@@ -13,6 +13,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -22,17 +23,25 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import com.lastwave.app.R
 import com.lastwave.app.ui.common.ArtworkImage
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Settings
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -175,24 +184,20 @@ private fun TvTopBar(
     val tabs = listOf(
         "Home" to Screen.MainShell.route,
         "Library" to Screen.Playlist.route,
-        "Search" to Screen.Search.createRoute(),
         "Explore" to "tv_explore",
     )
-    val actions = listOf(
-        "Now Playing" to "tv_player",
-        "Automix" to "tv_automix",
-        "Settings" to Screen.Settings.route,
-    )
+    val searchRoute = remember { Screen.Search.createRoute() }
     val tabFocus = remember { FocusRequester() }
     Box(Modifier.fillMaxWidth().padding(bottom = 18.dp)) {
-        Row(
-            modifier = Modifier.align(Alignment.CenterStart),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Box(Modifier.size(14.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary))
-            Text("LastWave", style = MaterialTheme.typography.headlineSmall, color = TvGlass.TextPrimary)
-        }
+        // The brand mark, the way the phone's Home heading shows it.
+        Icon(
+            painter = painterResource(R.drawable.ic_lastwave_logo_mono),
+            contentDescription = "LastWave",
+            tint = TvGlass.TextPrimary,
+            modifier = Modifier
+                .align(Alignment.CenterStart)
+                .size(26.dp),
+        )
         Row(
             modifier = Modifier
                 .align(Alignment.Center)
@@ -213,20 +218,39 @@ private fun TvTopBar(
                     modifier = Modifier.focusProperties { down = contentFocus },
                 )
             }
-            actions.forEach { (label, target) ->
-                TvTabPill(
-                    label = label,
-                    selected = route == target,
-                    hoverSwitch = false,
-                    onClick = { onNavigate(target) },
-                    trailing = if (label == "Now Playing" && playing) {
-                        { TvMiniEqualizer(active = true) }
-                    } else {
-                        null
-                    },
-                    modifier = Modifier.focusProperties { down = contentFocus },
-                )
-            }
+            TvTabPill(
+                label = "Now Playing",
+                selected = route == "tv_player",
+                hoverSwitch = false,
+                onClick = { onNavigate("tv_player") },
+                trailing = if (playing) {
+                    { TvMiniEqualizer(active = true) }
+                } else {
+                    null
+                },
+                modifier = Modifier.focusProperties { down = contentFocus },
+            )
+            TvTabIcon(
+                icon = Icons.Rounded.Search,
+                contentDescription = "Search",
+                selected = route == searchRoute,
+                onClick = { onNavigate(searchRoute) },
+                modifier = Modifier.focusProperties { down = contentFocus },
+            )
+            TvTabIcon(
+                icon = Icons.Rounded.AutoAwesome,
+                contentDescription = "Automix",
+                selected = route == "tv_automix",
+                onClick = { onNavigate("tv_automix") },
+                modifier = Modifier.focusProperties { down = contentFocus },
+            )
+            TvTabIcon(
+                icon = Icons.Rounded.Settings,
+                contentDescription = "Settings",
+                selected = route == Screen.Settings.route,
+                onClick = { onNavigate(Screen.Settings.route) },
+                modifier = Modifier.focusProperties { down = contentFocus },
+            )
         }
         if (canGoBack) {
             TvTabPill(
@@ -257,43 +281,87 @@ private fun TvTabPill(
             onClick()
         }
     }
-    val scale by animateFloatAsState(
-        targetValue = if (focused) 1.04f else 1f,
-        animationSpec = tvSpring(TvSpringPreset.SNAPPY),
-        label = "tvPillScale",
-    )
-    val background by animateColorAsState(
+    // tvOS platter: a focused segment inverts to white with dark text; the
+    // selected-but-unfocused one rests on a brighter glass fill. No growth on
+    // focus — a segment that scaled would pull its rounded ends off-centre.
+    val platter by animateColorAsState(
         targetValue = when {
-            selected -> MaterialTheme.colorScheme.primary
-            focused -> TvGlass.OverlayFocused
+            focused -> TvGlass.Platter
+            selected -> TvGlass.FillSelected
             else -> Color.Transparent
         },
         animationSpec = tvTween(TvDuration.NORMAL),
-        label = "tvPillBackground",
+        label = "tvPillPlatter",
     )
     val contentColor by animateColorAsState(
         targetValue = when {
-            selected -> MaterialTheme.colorScheme.onPrimary
-            focused -> TvGlass.TextPrimary
-            else -> TvGlass.TextSecondary
+            focused -> TvGlass.OnPlatter
+            selected -> TvGlass.TextPrimary
+            else -> TvGlass.TextPrimary.copy(alpha = 0.66f)
         },
         animationSpec = tvTween(TvDuration.NORMAL),
         label = "tvPillContent",
     )
     Row(
         modifier = modifier
-            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .height(29.dp)
             .onFocusChanged { focused = it.isFocused }
             .clip(CircleShape)
-            .background(background)
-            .border(2.dp, if (focused) TvGlass.BorderFocused else Color.Transparent, CircleShape)
+            .background(platter)
             .clickable(onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = 10.dp),
+            .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Text(label, style = MaterialTheme.typography.titleMedium, color = contentColor, maxLines = 1)
+        Text(
+            label,
+            style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.SemiBold, lineHeight = 17.sp),
+            color = contentColor,
+            maxLines = 1,
+        )
         trailing?.invoke()
+    }
+}
+
+/** A round icon segment, for Search, Automix and Settings at the end of the tab bar. */
+@Composable
+private fun TvTabIcon(
+    icon: ImageVector,
+    contentDescription: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var focused by remember { mutableStateOf(false) }
+    val platter by animateColorAsState(
+        targetValue = when {
+            focused -> TvGlass.Platter
+            selected -> TvGlass.FillSelected
+            else -> Color.Transparent
+        },
+        animationSpec = tvTween(TvDuration.NORMAL),
+        label = "tvIconPlatter",
+    )
+    val tint by animateColorAsState(
+        targetValue = when {
+            focused -> TvGlass.OnPlatter
+            selected -> TvGlass.TextPrimary
+            else -> TvGlass.TextPrimary.copy(alpha = 0.66f)
+        },
+        animationSpec = tvTween(TvDuration.NORMAL),
+        label = "tvIconTint",
+    )
+    Box(
+        modifier = modifier
+            .height(29.dp)
+            .onFocusChanged { focused = it.isFocused }
+            .clip(CircleShape)
+            .background(platter)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 8.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, contentDescription, tint = tint, modifier = Modifier.size(17.dp))
     }
 }
 

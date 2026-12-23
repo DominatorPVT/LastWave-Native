@@ -52,6 +52,15 @@ internal object TvGlass {
     val CanvasTop = Color(0xFF101014)
     val CanvasBottom = Color(0xFF07070A)
     val Bar = Color(0x521B1B26)
+    /** Resting fill for buttons and rows. */
+    val Fill = Color.White.copy(alpha = 0.10f)
+    /** The selected-but-unfocused tab or segment. */
+    val FillSelected = Color.White.copy(alpha = 0.28f)
+    /** Hairline separators. */
+    val Hairline = Color.White.copy(alpha = 0.10f)
+    /** The focused platter: a focused control inverts to white with dark text. */
+    val Platter = Color(0xFFFFFFFF)
+    val OnPlatter = Color(0xFF0C0C0E)
     val BorderSubtle = Color(0xFF282834)
     val BorderFocused = Color(0xFFFFFFFF)
     val TextPrimary = Color(0xFFFFFFFF)

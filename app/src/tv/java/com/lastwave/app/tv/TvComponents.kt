@@ -31,7 +31,10 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogWindowProvider
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
@@ -78,7 +81,7 @@ private fun TvAction(
             else if (memory.lastFocused == focusIdentity) requester.requestFocus()
         }
     }
-    val cardShape = RoundedCornerShape(16.dp)
+    val cardShape = RoundedCornerShape(11.dp)
     val scale by animateFloatAsState(
         targetValue = if (focused) 1.05f else 1f,
         animationSpec = tvSpring(TvSpringPreset.SNAPPY),
@@ -89,29 +92,15 @@ private fun TvAction(
         animationSpec = tvTween(TvDuration.FAST),
         label = "tvFocusElevation",
     )
-    // Haptic-style ripple: on focus the border flashes the accent colour and
-    // settles into the standard white focus ring as the motion ends.
-    val ripple = remember { Animatable(1f) }
-    LaunchedEffect(focused) {
-        if (focused) {
-            ripple.snapTo(0f)
-            ripple.animateTo(1f, tween(durationMillis = 600, easing = FastOutSlowInEasing))
-        } else {
-            ripple.snapTo(1f)
-        }
-    }
-    val focusBorderColor = if (focused) {
-        androidx.compose.ui.graphics.lerp(MaterialTheme.colorScheme.primary, TvGlass.BorderFocused, ripple.value)
-    } else {
-        TvGlass.BorderSubtle
-    }
+    // tvOS platter: focusing a control inverts it to white with dark text;
+    // at rest it sits on a faint glass fill with a hairline edge.
     val container by animateColorAsState(
-        targetValue = if (focused) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer,
+        targetValue = if (focused) TvGlass.Platter else TvGlass.Fill,
         animationSpec = tween(durationMillis = 160),
         label = "tvFocusContainer",
     )
     val contentColor by animateColorAsState(
-        targetValue = if (focused) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+        targetValue = if (focused) TvGlass.OnPlatter else TvGlass.TextPrimary,
         animationSpec = tween(durationMillis = 160),
         label = "tvFocusContent",
     )
@@ -133,15 +122,20 @@ private fun TvAction(
         shape = cardShape,
         color = container,
         contentColor = contentColor,
-        border = BorderStroke(2.dp, focusBorderColor),
+        border = BorderStroke(1.dp, if (focused) TvGlass.Platter else TvGlass.Hairline),
     ) { content() }
 }
 
 @Composable
 fun TvButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    TvAction(label, onClick, modifier.defaultMinSize(minHeight = 52.dp)) {
-        Box(Modifier.padding(horizontal = 20.dp, vertical = 12.dp), contentAlignment = Alignment.Center) {
-            Text(label, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    TvAction(label, onClick, modifier.defaultMinSize(minHeight = 44.dp)) {
+        Box(Modifier.padding(horizontal = 18.dp, vertical = 10.dp), contentAlignment = Alignment.Center) {
+            Text(
+                label,
+                style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Medium, lineHeight = 18.sp),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
