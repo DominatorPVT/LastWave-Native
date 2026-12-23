@@ -109,7 +109,7 @@ fun TvApp() {
     ) {
         // The TV shell always renders the luxury-dark canvas: dark surfaces,
         // hairline borders and the app's lime accent — never the phone's theme.
-        MaterialTheme(colorScheme = Md3SchemeBuilder.buildDarkScheme("C9FB00"), typography = tvType, shapes = MaterialTheme.shapes) {
+        MaterialTheme(colorScheme = Md3SchemeBuilder.buildDarkScheme("C9FB00", amoled = false), typography = tvType, shapes = MaterialTheme.shapes) {
             val nowPlayingState by remember(player) {
                 player.fullPlayerState
                     .map { Triple(it.current?.artworkUrl, it.isPlaying, it.current?.title) }
