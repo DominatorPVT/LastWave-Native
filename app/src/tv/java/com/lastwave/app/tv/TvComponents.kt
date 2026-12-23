@@ -119,7 +119,7 @@ internal fun TvAction(
                 scaleX = scale
                 scaleY = scale
                 shadowElevation = elevation
-                shape = cardShape
+                this.shape = cardShape
             }
             .focusRequester(requester)
             .onFocusChanged {
