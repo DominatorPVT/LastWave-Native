@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   build-tv-phone:
-    name: TV + Phone release build
+    name: TV release build
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -170,53 +170,6 @@ jobs:
             echo "sha256: $(sha256sum "$APK" | cut -d' ' -f1)"
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Build Phone APK
-        env:
-          ADDON_CLIENT_SECRET: ${{ secrets.ADDON_CLIENT_SECRET }}
-          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
-          RELEASE_STORE_FILE: ${{ env.RELEASE_STORE_FILE || '' }}
-          RELEASE_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD || secrets.RELEASE_STORE_PASSWORD || env.RELEASE_STORE_PASSWORD || '' }}
-          RELEASE_KEY_ALIAS: ${{ secrets.ALIAS || secrets.RELEASE_KEY_ALIAS || env.RELEASE_KEY_ALIAS || 'release_key' }}
-          RELEASE_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || secrets.RELEASE_KEY_PASSWORD || env.RELEASE_KEY_PASSWORD || '' }}
-        run: |
-          set +e
-          ./gradlew :app:assembleRelease \
-            -Dorg.gradle.jvmargs="-Xmx6g -XX:+UseParallelGC -XX:MaxMetaspaceSize=1g" \
-            -Dkotlin.daemon.jvmargs="-Xmx3g -XX:+UseParallelGC" \
-            --parallel --build-cache --max-workers=4 --stacktrace \
-            > phone_build.log 2>&1
-          GRADLE_RC=$?
-          set -e
-          echo "::notice::phone gradle rc=$GRADLE_RC"
-          if [ "$GRADLE_RC" -ne 0 ]; then
-            {
-              echo "## phone build errors"
-              tr '\r' '\n' < phone_build.log | sed 's/\x1b\[[0-9;]*m//g' | grep -E '^\s*e: |error: ' | head -12 || true
-              echo "## phone log tail"
-              tr '\r' '\n' < phone_build.log | sed 's/\x1b\[[0-9;]*m//g' | grep -v '^\s*$' | tail -40 || true
-            } >> "$GITHUB_STEP_SUMMARY" || true
-            tr '\r' '\n' < phone_build.log | sed 's/\x1b\[[0-9;]*m//g' | grep -E '^\s*e: ' | head -10 | while IFS= read -r l; do echo "::error::$l"; done || true
-            exit 1
-          fi
-
-      - name: Stage Phone APK
-        if: always()
-        run: |
-          VERSION=$(grep 'versionName = ' app/build.gradle.kts | head -n1 | sed -E 's/.*"([^"]+)".*/\1/')
-          echo "APP_VERSION=$VERSION" >> "$GITHUB_ENV"
-          for OUT in app/build/outputs/apk/release/app-release-signed.apk app/build/outputs/apk/release/app-release.apk; do
-            if [ -f "$OUT" ]; then
-              cp "$OUT" "final_apk/LastWave-v${VERSION}-release.apk"
-              break
-            fi
-          done
-          if [ -f "final_apk/LastWave-v${VERSION}-release.apk" ]; then
-            echo "::notice::phone APK staged"
-          else
-            echo "::warning::phone APK missing (phone build failed) — publishing TV APK only"
-          fi
-          ls -lh final_apk/
-
       - name: Publish APKs to GitHub Release
         if: always()
         env:
@@ -241,7 +194,7 @@ jobs:
               gh release create "$TAG" final_apk/* \
                 --target "$GITHUB_SHA" \
                 --title "LastWave v${APP_VERSION}" \
-                --notes "Automated build of ${GITHUB_SHA::7} (TV + phone). TV install: enable unknown sources for your file manager; if an older LastWave variant is installed, uninstall it first."
+                --notes "Automated build of ${GITHUB_SHA::7} (TV only, minSdk 23). TV install: enable unknown sources for your file manager; if an older LastWave variant is installed, uninstall it first."
             fi
           }
           PUB_OK=0
@@ -264,7 +217,6 @@ jobs:
           name: tv-build-logs
           path: |
             tv_build.log
-            phone_build.log
           if-no-files-found: ignore
 
       - name: Remove unsealed key material

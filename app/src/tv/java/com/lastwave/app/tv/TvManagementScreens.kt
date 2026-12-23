@@ -60,7 +60,6 @@ internal fun TvDownloadsScreen(onNavigate: (String) -> Unit, viewModel: Download
     val addToPlaylist = LocalAddToPlaylist.current
     var tab by rememberSaveable { mutableStateOf("Songs") }
     var query by rememberSaveable { mutableStateOf("") }
-    var losslessOnly by rememberSaveable { mutableStateOf(false) }
     var lyricsOnly by rememberSaveable { mutableStateOf(false) }
     var options by rememberSaveable { mutableStateOf(false) }
     var folderInput by remember(folder) { mutableStateOf(folder) }
@@ -96,10 +95,10 @@ internal fun TvDownloadsScreen(onNavigate: (String) -> Unit, viewModel: Download
         else -> null
     }
     BackHandler(artistName != null || albumKey != null) { artistName = null; albumKey = null }
-    val songs = remember(tracks, detailTracks, query, losslessOnly, lyricsOnly, songSort) {
+    val songs = remember(tracks, detailTracks, query, lyricsOnly, songSort) {
         (detailTracks ?: tracks).filter {
             (query.isBlank() || it.title.contains(query, true) || it.artist.contains(query, true) || it.album.contains(query, true)) &&
-                (!losslessOnly || it.isLossless) && (!lyricsOnly || it.hasLyrics)
+                (!lyricsOnly || it.hasLyrics)
         }.let { list -> when (songSort) {
             SongSortOption.RECENT -> list.sortedByDescending { it.downloadedAtMillis }
             SongSortOption.OLDEST -> list.sortedBy { it.downloadedAtMillis }
@@ -150,7 +149,6 @@ internal fun TvDownloadsScreen(onNavigate: (String) -> Unit, viewModel: Download
         if (inSongs) {
             item("sort") { ManagementChoices(SongSortOption.entries, songSort, viewModel::setSongSort) { it.label } }
             item("filters") { ManagementActions(
-                "Lossless only: ${if (losslessOnly) "On" else "Off"}" to { losslessOnly = !losslessOnly },
                 "With lyrics only: ${if (lyricsOnly) "On" else "Off"}" to { lyricsOnly = !lyricsOnly },
             ) }
             if (songs.isNotEmpty()) item("play") { ManagementActions(

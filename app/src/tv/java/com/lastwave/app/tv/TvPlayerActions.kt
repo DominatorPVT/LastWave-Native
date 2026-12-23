@@ -142,10 +142,6 @@ fun TvTrackActions(
     if (quality) TvPlayerDialog("Download quality", { quality = false }) {
         item { TvButton("Use download settings", { download(null) }, Modifier.fillMaxWidth()) }
         listOf(
-            LosslessMusicApi.QUALITY_DOLBY_ATMOS to "Dolby Atmos",
-            LosslessMusicApi.QUALITY_MAX_HI_RES to "Hi-Res · 24-bit / 192 kHz",
-            LosslessMusicApi.QUALITY_HI_RES_96 to "Hi-Res · 24-bit / 96 kHz",
-            LosslessMusicApi.QUALITY_CD_LOSSLESS to "CD lossless",
             LosslessMusicApi.QUALITY_MP3_320 to "Standard · 320 kbps",
             LosslessMusicApi.QUALITY_DATA_SAVER to "Data saver",
             LosslessMusicApi.QUALITY_YOUTUBE to "YouTube Music",

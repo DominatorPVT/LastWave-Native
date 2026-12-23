@@ -46,6 +46,7 @@ import com.lastwave.app.ui.player.LocalAddToPlaylist
 import com.lastwave.app.ui.player.LocalMusicPlayer
 import com.lastwave.app.ui.player.PlayerViewModel
 import com.lastwave.app.ui.theme.LocalLiquidGlass
+import com.lastwave.app.ui.theme.Md3SchemeBuilder
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -106,7 +107,9 @@ fun TvApp() {
         LocalArtworkCellular provides cellular,
         LocalLiquidGlass provides false,
     ) {
-        MaterialTheme(colorScheme = MaterialTheme.colorScheme, typography = tvType, shapes = MaterialTheme.shapes) {
+        // The TV shell always renders the luxury-dark canvas: dark surfaces,
+        // hairline borders and the app's lime accent — never the phone's theme.
+        MaterialTheme(colorScheme = Md3SchemeBuilder.buildDarkScheme("C9FB00"), typography = tvType, shapes = MaterialTheme.shapes) {
             val nowPlayingState by remember(player) {
                 player.fullPlayerState
                     .map { Triple(it.current?.artworkUrl, it.isPlaying, it.current?.title) }
