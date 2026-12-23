@@ -81,7 +81,7 @@ private fun TvAction(
             else if (memory.lastFocused == focusIdentity) requester.requestFocus()
         }
     }
-    val cardShape = RoundedCornerShape(11.dp)
+    val cardShape = shape
     val scale by animateFloatAsState(
         targetValue = if (focused) 1.05f else 1f,
         animationSpec = tvSpring(TvSpringPreset.SNAPPY),
@@ -93,14 +93,16 @@ private fun TvAction(
         label = "tvFocusElevation",
     )
     // tvOS platter: focusing a control inverts it to white with dark text;
-    // at rest it sits on a faint glass fill with a hairline edge.
+    // at rest it sits on a faint glass fill with a hairline edge. A primary
+    // control stays on the white platter even unfocused.
+    val lit = focused || primary
     val container by animateColorAsState(
-        targetValue = if (focused) TvGlass.Platter else TvGlass.Fill,
+        targetValue = if (lit) TvGlass.Platter else TvGlass.Fill,
         animationSpec = tween(durationMillis = 160),
         label = "tvFocusContainer",
     )
     val contentColor by animateColorAsState(
-        targetValue = if (focused) TvGlass.OnPlatter else TvGlass.TextPrimary,
+        targetValue = if (lit) TvGlass.OnPlatter else TvGlass.TextPrimary,
         animationSpec = tween(durationMillis = 160),
         label = "tvFocusContent",
     )
@@ -122,7 +124,7 @@ private fun TvAction(
         shape = cardShape,
         color = container,
         contentColor = contentColor,
-        border = BorderStroke(1.dp, if (focused) TvGlass.Platter else TvGlass.Hairline),
+        border = BorderStroke(1.dp, if (lit) TvGlass.Platter else TvGlass.Hairline),
     ) { content() }
 }
 
@@ -134,6 +136,64 @@ fun TvButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) 
                 label,
                 style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Medium, lineHeight = 18.sp),
                 maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+/** A round glass icon control — transport buttons on the player. */
+@Composable
+internal fun TvIconButton(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    size: Dp = 56.dp,
+    primary: Boolean = false,
+    active: Boolean = false,
+) {
+    TvAction(label, onClick, modifier, shape = CircleShape, primary = primary) {
+        Box(Modifier.size(size), contentAlignment = Alignment.Center) {
+            Icon(
+                icon,
+                contentDescription = label,
+                modifier = Modifier.size(if (primary) 30.dp else 24.dp),
+                tint = if (active) MaterialTheme.colorScheme.primary else Color.Unspecified,
+            )
+        }
+    }
+}
+
+/** A compact icon control with a state caption underneath. */
+@Composable
+internal fun TvIconToggle(
+    icon: ImageVector,
+    label: String,
+    caption: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    active: Boolean = false,
+) {
+    TvAction(label, onClick, modifier, shape = RoundedCornerShape(14.dp)) {
+        Column(
+            Modifier
+                .padding(horizontal = 12.dp, vertical = 9.dp)
+                .width(72.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Icon(
+                icon,
+                contentDescription = label,
+                modifier = Modifier.size(22.dp),
+                tint = if (active) MaterialTheme.colorScheme.primary else LocalContentColor.current,
+            )
+            Text(
+                caption,
+                style = TextStyle(fontSize = 11.sp, lineHeight = 13.sp),
+                color = LocalContentColor.current.copy(alpha = 0.72f),
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }

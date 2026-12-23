@@ -82,6 +82,18 @@
   .btn:hover{transform:scale(1.06); border-color:#fff; box-shadow:0 12px 26px rgba(0,0,0,.5)}
   .btn.primary{background:var(--primary); color:var(--on-primary); border-color:transparent}
   .btn.primary:hover{background:#d7ff33}
+  .transport{display:flex; gap:18px; justify-content:center; margin:22px 0}
+  .cbtn{width:56px; height:56px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+    background:var(--surface2); border:1px solid var(--border); font-size:20px; cursor:pointer;
+    transition:transform .25s cubic-bezier(.34,1.56,.64,1), background .16s}
+  .cbtn:hover{background:#fff; color:#0c0c0e; transform:scale(1.1)}
+  .cbtn.main{width:72px; height:72px; background:#fff; color:#0c0c0e; font-size:30px}
+  .cbtn.main:hover{background:#d7ff33; color:#132603}
+  .tog{display:flex; flex-direction:column; align-items:center; gap:4px; width:76px; padding:10px 6px;
+    border-radius:14px; background:var(--surface2); border:1px solid var(--border); cursor:pointer;
+    font-size:11px; color:var(--muted); transition:transform .25s cubic-bezier(.34,1.56,.64,1), background .16s, color .16s}
+  .tog:hover{background:#fff; color:#0c0c0e; transform:scale(1.06)}
+  .tog .ico{font-size:20px}
   /* MINI PLAYER */
   .mini{
     position:fixed; left:50%; transform:translateX(-50%); bottom:16px; width:min(920px, 92vw);
@@ -204,9 +216,26 @@
             <div style="position:absolute;left:58%;top:50%;transform:translate(-50%,-50%);width:16px;height:16px;background:var(--primary);border-radius:50%"></div>
           </div>
           <div style="display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin-bottom:16px"><span>2:11</span><span>3:45</span></div>
-          <div style="display:flex;gap:10px;flex-wrap:wrap">
-            <span class="btn primary">⏸ Pause</span><span class="btn">Next ⏭</span><span class="btn">♥ Like</span>
-            <span class="btn">Shuffle: On</span><span class="btn">Repeat: All</span><span class="btn">Cast</span>
+          <div class="transport">
+            <span class="cbtn">⏮</span><span class="cbtn">−10s</span><span class="cbtn main">⏸</span>
+            <span class="cbtn">+10s</span><span class="cbtn">⏭</span><span class="cbtn">⏹</span>
+          </div>
+          <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px">
+            <span class="tog"><span class="ico" style="color:#c9fb00">♥</span>Liked</span>
+            <span class="tog"><span class="ico">🔀</span>On</span>
+            <span class="tog"><span class="ico">🔁</span>All</span>
+            <span class="tog"><span class="ico">＋</span>Add</span>
+            <span class="tog"><span class="ico">⋯</span>More</span>
+          </div>
+          <div style="display:flex;gap:12px;flex-wrap:wrap">
+            <span class="tog"><span class="ico">⏱</span>1.0×</span>
+            <span class="tog"><span class="ico">🎚</span>1.0×</span>
+            <span class="tog"><span class="ico">↺</span>Reset</span>
+            <span class="tog"><span class="ico">🌙</span>Off</span>
+            <span class="tog"><span class="ico">🔉</span>Quieter</span>
+            <span class="tog"><span class="ico">🔊</span>Louder</span>
+            <span class="tog"><span class="ico">🎛</span>Audio</span>
+            <span class="tog"><span class="ico">📡</span>Cast</span>
           </div>
         </div>
       </div>

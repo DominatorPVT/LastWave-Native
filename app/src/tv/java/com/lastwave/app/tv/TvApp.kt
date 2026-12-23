@@ -266,7 +266,7 @@ private fun TvTopBar(
 }
 
 @Composable
-private fun TvTabPill(
+internal fun TvTabPill(
     label: String,
     selected: Boolean,
     onClick: () -> Unit,
