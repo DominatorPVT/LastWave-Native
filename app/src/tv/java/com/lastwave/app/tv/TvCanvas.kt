@@ -52,6 +52,8 @@ internal object TvGlass {
     val CanvasTop = Color(0xFF101014)
     val CanvasBottom = Color(0xFF07070A)
     val Bar = Color(0x521B1B26)
+    /** Placeholder behind artwork that hasn't loaded. */
+    val Placeholder = Color(0xFF2E2F33)
     /** Resting fill for buttons and rows. */
     val Fill = Color.White.copy(alpha = 0.10f)
     /** The selected-but-unfocused tab or segment. */
