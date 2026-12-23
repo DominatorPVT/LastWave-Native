@@ -50,6 +50,7 @@ internal data class TvBrowseCard(
     val subtitle: String? = null,
     val artwork: String? = null,
     val playable: PlayableTrack? = null,
+    val circle: Boolean = false,
     val action: () -> Unit,
 )
 
@@ -65,7 +66,14 @@ internal fun LazyListScope.tvBrowseRow(title: String, cards: List<TvBrowseCard>,
             ) {
                 itemsIndexed(cards, key = { index, card -> "$index:${card.title}" }) { _, card ->
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TvCard(card.title, card.subtitle, card.artwork, card.action, Modifier.width(180.dp))
+                        TvCard(
+                            card.title,
+                            card.subtitle,
+                            card.artwork,
+                            card.action,
+                            Modifier.width(if (card.circle) 140.dp else 180.dp),
+                            circle = card.circle,
+                        )
                         card.playable?.let { TvTrackActionsButton(it) }
                     }
                 }
@@ -179,13 +187,13 @@ fun TvHomeScreen(onNavigate: (String) -> Unit, viewModel: FeedViewModel = hiltVi
             }
         }, "albums_in_rotation")
         addRow("Top artists", feed.topArtists.map { artist ->
-            TvBrowseCard(artist.name, artwork = artist.artworkUrl) {
+            TvBrowseCard(artist.name, artwork = artist.artworkUrl, circle = true) {
                 onNavigate(Screen.ArtistDetail.createRoute(artist.name, artist.browseId))
             }
         }, "top_artists")
         feed.spotlight?.let { spotlight ->
             addRow("Artist spotlight", (listOf(spotlight) + spotlight.more).map { artist ->
-                TvBrowseCard(artist.artistName, artist.description, artist.artworkUrl) {
+                TvBrowseCard(artist.artistName, artist.description, artist.artworkUrl, circle = true) {
                     onNavigate(Screen.ArtistDetail.createRoute(artist.artistName, artist.browseId))
                 }
             }, "spotlight_hero")

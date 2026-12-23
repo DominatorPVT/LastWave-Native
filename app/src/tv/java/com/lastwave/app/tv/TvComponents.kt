@@ -1,6 +1,7 @@
 package com.lastwave.app.tv
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateDpAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
@@ -9,11 +10,16 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -209,7 +215,14 @@ internal fun TvIconToggle(
 
 @Composable
 fun TvHeading(text: String) {
-    Text(text, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(vertical = 12.dp))
+    Text(
+        text,
+        style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.SemiBold, lineHeight = 20.sp),
+        color = TvGlass.TextPrimary.copy(alpha = 0.88f),
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.padding(vertical = 10.dp),
+    )
 }
 
 @Composable
@@ -221,15 +234,35 @@ fun TvMessage(text: String, onRetry: (() -> Unit)? = null) {
 }
 
 @Composable
-fun TvArtwork(url: String?, modifier: Modifier = Modifier) {
-    AsyncImage(
-        model = ImageRequest.Builder(LocalContext.current).data(url).size(640).crossfade(false).build(),
-        contentDescription = null,
-        contentScale = ContentScale.Crop,
-        modifier = modifier.clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh),
-    )
+fun TvArtwork(url: String?, modifier: Modifier = Modifier, shape: Shape = RoundedCornerShape(10.dp)) {
+    Box(
+        modifier = modifier
+            .clip(shape)
+            .background(TvGlass.Placeholder),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            Icons.Rounded.MusicNote,
+            contentDescription = null,
+            tint = Color.White.copy(alpha = 0.22f),
+            modifier = Modifier.fillMaxSize(0.34f),
+        )
+        if (!url.isNullOrBlank()) {
+            AsyncImage(
+                model = ImageRequest.Builder(LocalContext.current).data(url).size(640).crossfade(false).build(),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+    }
 }
 
+/**
+ * The tvOS lockup: bare artwork that lifts on focus with its captions below.
+ * Captions never sit on a platter; they brighten and step down out of the
+ * way of the grown artwork instead.
+ */
 @Composable
 fun TvCard(
     title: String,
@@ -237,12 +270,85 @@ fun TvCard(
     artworkUrl: String?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    circle: Boolean = false,
+    aspectRatio: Float = 1f,
 ) {
-    TvAction("$title:$subtitle", onClick, modifier.width(200.dp)) {
-        Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            TvArtwork(artworkUrl, Modifier.fillMaxWidth().aspectRatio(1f))
-            Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (!subtitle.isNullOrBlank()) Text(subtitle, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    val shape = if (circle) CircleShape else RoundedCornerShape(10.dp)
+    val scale by animateFloatAsState(
+        targetValue = if (focused) 1.07f else 1f,
+        animationSpec = tvSpring(TvSpringPreset.SNAPPY),
+        label = "lockupScale",
+    )
+    val elevation by animateFloatAsState(
+        targetValue = if (focused) 18f else 0f,
+        animationSpec = tvTween(TvDuration.FAST),
+        label = "lockupElevation",
+    )
+    val captionDrop by animateDpAsState(
+        targetValue = if (focused) 7.dp else 0.dp,
+        animationSpec = tvSpring(TvSpringPreset.SNAPPY),
+        label = "captionDrop",
+    )
+    Column(modifier) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(aspectRatio)
+                .graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                    shadowElevation = elevation
+                    this.shape = shape
+                }
+                .focusable(interactionSource = interaction)
+                .clip(shape)
+                .clickable(interactionSource = interaction, indication = null, onClick = onClick),
+        ) {
+            if (artworkUrl.isNullOrBlank()) {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.linearGradient(listOf(Color(0xFF2B2B36), Color(0xFF16161D))),
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        title,
+                        style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.SemiBold, lineHeight = 19.sp),
+                        color = TvGlass.TextPrimary,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(12.dp),
+                    )
+                }
+            } else {
+                TvArtwork(artworkUrl, Modifier.fillMaxSize(), shape)
+            }
+        }
+        if (!artworkUrl.isNullOrBlank()) Column(
+            Modifier
+                .offset(y = captionDrop)
+                .padding(top = 8.dp),
+        ) {
+            Text(
+                title,
+                style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Medium, lineHeight = 15.sp),
+                color = if (focused) TvGlass.TextPrimary else TvGlass.TextPrimary.copy(alpha = 0.86f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (!subtitle.isNullOrBlank()) {
+                Text(
+                    subtitle,
+                    style = TextStyle(fontSize = 11.sp, lineHeight = 14.sp),
+                    color = TvGlass.TextSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }
