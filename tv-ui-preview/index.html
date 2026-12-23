@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LastWave TV — UI Preview (BitChord-style)</title>
+<style>
+  :root{
+    --bg:#07070a; --canvas-top:#101014; --surface:#16161e; --surface2:#22222c;
+    --primary:#c9fb00; --on-primary:#132603;
+    --text:#ffffff; --muted:#a0a0ab; --border:#282834;
+  }
+  *{box-sizing:border-box; margin:0; padding:0}
+  body{
+    background:var(--bg); color:var(--text);
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+    min-height:100vh; overflow-x:hidden;
+  }
+  /* artwork-tinted canvas wash (top radial) */
+  .canvas-wash{
+    position:fixed; inset:0; pointer-events:none;
+    background:radial-gradient(900px 420px at 50% -12%, rgba(124,58,237,.30), transparent 70%);
+  }
+  .shell{position:relative; max-width:1500px; margin:0 auto; padding:22px 38px 30px}
+  /* ---------- TOP GLASS BAR ---------- */
+  .topbar{display:flex; align-items:center; justify-content:space-between; padding-bottom:20px}
+  .brand{display:flex; align-items:center; gap:10px}
+  .brand .dot{width:14px;height:14px;border-radius:50%;background:var(--primary); box-shadow:0 0 16px rgba(201,251,0,.6)}
+  .brand h1{font-size:21px; font-weight:800; letter-spacing:.3px}
+  .pills{
+    display:flex; gap:4px; align-items:center; padding:5px; border-radius:999px;
+    background:rgba(27,27,38,.6); backdrop-filter:blur(12px); border:1px solid rgba(255,255,255,.06);
+  }
+  .pill{
+    display:flex; align-items:center; gap:8px; padding:10px 18px; border-radius:999px;
+    color:var(--muted); font-size:14.5px; font-weight:600; cursor:pointer; border:2px solid transparent; user-select:none;
+    transition:transform .25s cubic-bezier(.34,1.56,.64,1), background .16s, color .16s, border-color .16s;
+  }
+  .pill:hover{transform:scale(1.04); background:rgba(255,255,255,.10); color:#fff; border-color:#fff;
+    animation:ripple .6s ease-out}
+  .pill.active{background:var(--primary); color:var(--on-primary)}
+  .eq{display:flex; align-items:flex-end; gap:2px; height:14px}
+  .eq i{width:3px; border-radius:2px; background:currentColor; animation:eq 0.84s ease-in-out infinite alternate}
+  .eq i:nth-child(1){animation-delay:0s} .eq i:nth-child(2){animation-delay:.21s}
+  .eq i:nth-child(3){animation-delay:.42s} .eq i:nth-child(4){animation-delay:.63s}
+  @keyframes eq{from{height:4px} to{height:13px}}
+  @keyframes ripple{0%{box-shadow:0 0 0 0 rgba(201,251,0,.55)} 100%{box-shadow:0 0 0 14px rgba(201,251,0,0)}}
+  /* ---------- SCREENS ---------- */
+  .screen{display:none; animation:fadeIn .3s ease}
+  .screen.active{display:block}
+  @keyframes fadeIn{from{opacity:0; transform:translateY(8px)} to{opacity:1; transform:none}}
+  /* HERO */
+  .hero{
+    position:relative; height:320px; border-radius:24px; overflow:hidden; cursor:pointer; margin-bottom:26px;
+    transition:transform .28s cubic-bezier(.34,1.56,.64,1), box-shadow .2s;
+    background:linear-gradient(145deg,#7c3aed,#2b0a5e);
+  }
+  .hero:hover{transform:scale(1.015); box-shadow:0 26px 60px rgba(0,0,0,.6)}
+  .hero .scrim{position:absolute; inset:0; background:linear-gradient(180deg, transparent 30%, rgba(0,0,0,.85))}
+  .hero .meta{position:absolute; left:28px; bottom:26px}
+  .hero .label{color:#dcff6e; font-size:13px; font-weight:700; letter-spacing:1.5px; margin-bottom:8px}
+  .hero h2{font-size:34px; font-weight:800; line-height:1.1}
+  .hero .sub{color:rgba(255,255,255,.85); font-size:17px; margin:6px 0 16px}
+  .hero .actions{display:flex; gap:12px}
+  /* SHELVES & CARDS */
+  .shelf{margin-bottom:26px}
+  .shelf h3{font-size:16px; color:rgba(255,255,255,.88); font-weight:600; margin-bottom:10px}
+  .row{display:flex; gap:16px; overflow-x:auto; padding:6px 2px 14px; scrollbar-width:thin}
+  /* tvOS lockup: bare artwork lifts on focus, captions below never boxed */
+  .card{flex:0 0 172px; cursor:pointer; transition:background .16s}
+  .card .art{
+    width:100%; aspect-ratio:1; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:44px;
+    transition:transform .25s cubic-bezier(.34,1.56,.64,1), box-shadow .2s; transform-origin:center;
+  }
+  .card:hover .art{transform:scale(1.07); box-shadow:0 18px 38px rgba(0,0,0,.6); animation:ripple .6s ease-out}
+  .card .t{font-size:12px; font-weight:600; margin-top:9px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:rgba(255,255,255,.86)}
+  .card:hover .t{color:#fff; transform:translateY(5px)}
+  .card .s{font-size:11px; color:var(--muted); margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .btn{
+    display:inline-block; padding:11px 18px; border-radius:14px; background:var(--surface2);
+    border:2px solid var(--border); color:var(--text); font-size:14.5px; font-weight:600; cursor:pointer;
+    transition:transform .25s cubic-bezier(.34,1.56,.64,1), background .16s, border-color .16s;
+  }
+  .btn:hover{transform:scale(1.06); border-color:#fff; box-shadow:0 12px 26px rgba(0,0,0,.5)}
+  .btn.primary{background:var(--primary); color:var(--on-primary); border-color:transparent}
+  .btn.primary:hover{background:#d7ff33}
+  .transport{display:flex; gap:18px; justify-content:center; margin:22px 0}
+  .cbtn{width:56px; height:56px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+    background:var(--surface2); border:1px solid var(--border); font-size:20px; cursor:pointer;
+    transition:transform .25s cubic-bezier(.34,1.56,.64,1), background .16s}
+  .cbtn:hover{background:#fff; color:#0c0c0e; transform:scale(1.1)}
+  .cbtn.main{width:72px; height:72px; background:#fff; color:#0c0c0e; font-size:30px}
+  .cbtn.main:hover{background:#d7ff33; color:#132603}
+  .tog{display:flex; flex-direction:column; align-items:center; gap:4px; width:76px; padding:10px 6px;
+    border-radius:14px; background:var(--surface2); border:1px solid var(--border); cursor:pointer;
+    font-size:11px; color:var(--muted); transition:transform .25s cubic-bezier(.34,1.56,.64,1), background .16s, color .16s}
+  .tog:hover{background:#fff; color:#0c0c0e; transform:scale(1.06)}
+  .tog .ico{font-size:20px}
+  /* MINI PLAYER */
+  .mini{
+    position:fixed; left:50%; transform:translateX(-50%); bottom:16px; width:min(920px, 92vw);
+    display:flex; align-items:center; gap:14px; padding:9px 16px; border-radius:18px; cursor:pointer;
+    background:rgba(27,27,38,.72); backdrop-filter:blur(14px); border:1px solid var(--border);
+    box-shadow:0 18px 40px rgba(0,0,0,.5);
+  }
+  .mini .thumb{width:44px;height:44px;border-radius:10px; flex:0 0 44px; display:flex;align-items:center;justify-content:center;font-size:20px}
+  .mini .t{flex:1; font-weight:700; font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .mini .eq{color:var(--primary)}
+  .mini .btn{padding:8px 14px; font-size:13.5px}
+  /* LYRICS */
+  .lyrics-stage{
+    position:relative; border-radius:22px; padding:60px 40px; text-align:center; overflow:hidden; margin-bottom:22px;
+  }
+  .lyrics-stage .blurbg{
+    position:absolute; inset:-40px;
+    background:linear-gradient(145deg,#7c3aed,#2b0a5e);
+    filter:blur(34px) saturate(1.2); opacity:.9;
+  }
+  .lyrics-stage .dim{position:absolute; inset:0; background:rgba(0,0,0,.62)}
+  .lyrics-stage .cur{position:relative; font-size:34px; font-weight:800; line-height:1.3}
+  .lyrics-stage .nxt{position:relative; font-size:20px; color:rgba(255,255,255,.6); margin-top:16px}
+  .lyrics-stage .bar{position:relative; display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:26px}
+  /* SETTINGS */
+  .set-row{
+    display:flex; align-items:center; justify-content:space-between; padding:16px 20px; border-radius:14px;
+    background:var(--surface); border:2px solid var(--border); cursor:pointer; margin-bottom:8px;
+    transition:transform .25s cubic-bezier(.34,1.56,.64,1), border-color .18s;
+  }
+  .set-row:hover{transform:scale(1.015); border-color:#fff}
+  .set-row .t{font-weight:700; font-size:16px}
+  .set-row .s{color:var(--muted); font-size:13.5px; margin-top:2px}
+  .set-row .v{color:#dcff6e; font-size:13.5px; font-weight:600}
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:16px}
+  .panel{background:var(--surface); border-radius:20px; padding:24px 28px; margin-bottom:16px; border:1px solid var(--border)}
+  .panel h3{font-size:15px; color:var(--muted); font-weight:600; margin-bottom:14px}
+  .kv{display:flex; gap:10px; flex-wrap:wrap}
+  .kv .pill2{background:var(--surface2); padding:10px 16px; border-radius:12px; font-size:14px; border:1px solid var(--border)}
+  .kv .pill2 b{color:#dcff6e}
+  .hint{color:var(--muted); font-size:12.5px; margin-top:26px; text-align:center}
+</style>
+</head>
+<body>
+<div class="canvas-wash"></div>
+<div class="shell">
+
+  <!-- TOP GLASS BAR -->
+  <div class="topbar">
+    <div class="brand"><div class="dot" style="background:#fff;box-shadow:none"></div><h1>LastWave</h1></div>
+    <div class="pills">
+      <div class="pill active" data-s="home">Home</div>
+      <div class="pill" data-s="library">Library</div>
+      <div class="pill" data-s="search">Search</div>
+      <div class="pill" data-s="explore">Explore</div>
+      <div class="pill" data-s="player">Now Playing <span class="eq"><i></i><i></i><i></i><i></i></span></div>
+      <div class="pill" data-s="automix">Automix</div>
+      <div class="pill" data-s="settings">Settings</div>
+    </div>
+    <div class="pill" style="border-color:var(--border)">Back</div>
+  </div>
+
+  <!-- HOME -->
+  <section class="screen active" id="home">
+    <div class="hero" onclick="go('player')">
+      <div class="scrim"></div>
+      <div class="meta">
+        <div class="label">FEATURED</div>
+        <h2>Midnight City</h2>
+        <div class="sub">M83</div>
+        <div class="actions">
+          <span class="btn primary">▶ Play now</span>
+          <span class="btn" onclick="event.stopPropagation()">Actions</span>
+        </div>
+      </div>
+    </div>
+    <div class="shelf"><h3>Speed Dial</h3><div class="row" data-shelf="dial"></div></div>
+    <div class="shelf"><h3>Discover</h3><div class="row" data-shelf="discover"></div></div>
+    <div class="shelf"><h3>Jump back in</h3><div class="row" data-shelf="jump"></div></div>
+    <div class="shelf"><h3>Charts</h3><div class="row" data-shelf="charts"></div></div>
+    <div class="shelf"><h3>Top artists</h3><div class="row" data-shelf="artists"></div></div>
+  </section>
+
+  <!-- LIBRARY -->
+  <section class="screen" id="library">
+    <div class="shelf"><h3>Playlists</h3><div class="row" data-shelf="playlists"></div></div>
+    <div class="panel"><h3>Playlist actions</h3>
+      <div class="kv"><span class="btn">Play</span><span class="btn">Shuffle</span><span class="btn">Generate mix</span><span class="btn">Rename</span><span class="btn">Export CSV</span><span class="btn">Download</span><span class="btn">Delete</span></div>
+    </div>
+    <div class="panel"><h3>Device music — selection mode</h3>
+      <div class="kv"><span class="btn">Play</span><span class="btn">Shuffle</span><span class="btn">Add to queue</span><span class="btn">Like selected</span><span class="btn">Clear 4 selected</span></div>
+    </div>
+  </section>
+
+  <!-- SEARCH -->
+  <section class="screen" id="search">
+    <div class="panel"><h3>Songs, artists, albums, podcasts and playlists</h3>
+      <div class="kv"><span class="pill2">🔍 Type to search…</span><span class="btn">🎙 Voice search</span><span class="btn">Clear history</span></div>
+    </div>
+    <div class="shelf"><h3>Results — Songs</h3><div class="row" data-shelf="results"></div></div>
+  </section>
+
+  <!-- PLAYER -->
+  <section class="screen" id="player">
+    <div class="lyrics-stage">
+      <div class="blurbg"></div><div class="dim"></div>
+      <div class="cur">I was listening to the ocean</div>
+      <div class="nxt">I saw your face in the tide</div>
+      <div class="bar"><span class="btn">Lyrics options</span><span class="btn">Style: Karaoke</span><span class="btn">Share lyrics</span></div>
+    </div>
+    <div class="panel">
+      <div style="display:flex; gap:30px; align-items:flex-start">
+        <div style="width:240px;height:240px;border-radius:28px;flex:0 0 240px;background:linear-gradient(145deg,#7c3aed,#2b0a5e);box-shadow:0 26px 50px rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;font-size:70px">🎵</div>
+        <div style="flex:1">
+          <h2 style="font-size:30px">Midnight City</h2>
+          <div style="color:#c8d2dc;font-size:18px;margin-top:4px">M83</div>
+          <div style="color:var(--muted);font-size:13px;margin-top:6px">opus · 320 kbps · 48.0 kHz</div>
+          <div style="margin:20px 0 6px;height:8px;background:#202a35;border-radius:99px;position:relative">
+            <div style="position:absolute;inset:0 42% 0 0;background:var(--primary);border-radius:99px"></div>
+            <div style="position:absolute;left:58%;top:50%;transform:translate(-50%,-50%);width:16px;height:16px;background:var(--primary);border-radius:50%"></div>
+          </div>
+          <div style="display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin-bottom:16px"><span>2:11</span><span>3:45</span></div>
+          <div class="transport">
+            <span class="cbtn">⏮</span><span class="cbtn">−10s</span><span class="cbtn main">⏸</span>
+            <span class="cbtn">+10s</span><span class="cbtn">⏭</span><span class="cbtn">⏹</span>
+          </div>
+          <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px">
+            <span class="tog"><span class="ico" style="color:#c9fb00">♥</span>Liked</span>
+            <span class="tog"><span class="ico">🔀</span>On</span>
+            <span class="tog"><span class="ico">🔁</span>All</span>
+            <span class="tog"><span class="ico">＋</span>Add</span>
+            <span class="tog"><span class="ico">⋯</span>More</span>
+          </div>
+          <div style="display:flex;gap:12px;flex-wrap:wrap">
+            <span class="tog"><span class="ico">⏱</span>1.0×</span>
+            <span class="tog"><span class="ico">🎚</span>1.0×</span>
+            <span class="tog"><span class="ico">↺</span>Reset</span>
+            <span class="tog"><span class="ico">🌙</span>Off</span>
+            <span class="tog"><span class="ico">🔉</span>Quieter</span>
+            <span class="tog"><span class="ico">🔊</span>Louder</span>
+            <span class="tog"><span class="ico">🎛</span>Audio</span>
+            <span class="tog"><span class="ico">📡</span>Cast</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- AUTOMIX -->
+  <section class="screen" id="automix">
+    <div class="panel"><h3>— Live transition —</h3>
+      <div class="kv">
+        <span class="pill2">Incoming: <b>Blinding Lights · The Weeknd</b></span>
+        <span class="pill2">Tempo: <b>124.0 BPM</b></span>
+        <span class="pill2">Harmonic keys: <b>8A → 8A</b></span>
+        <span class="pill2">Vocal protection: <b>on</b></span>
+      </div>
+    </div>
+    <div class="kv"><span class="btn">Shorter transition</span><span class="btn">Longer transition</span><span class="btn">Crossfade: 6s</span><span class="btn primary">Now playing</span></div>
+  </section>
+
+  <!-- EXPLORE -->
+  <section class="screen" id="explore">
+    <div class="grid2">
+      <div class="panel"><h3>Discover</h3><div class="kv"><span class="btn">More tracks</span></div></div>
+      <div class="panel"><h3>Moods &amp; Genres</h3><div class="kv"><span class="pill2">Chill · Workout · Romance …</span></div></div>
+      <div class="panel"><h3>Playlist generator</h3><div class="kv"><span class="btn">Generate playlist</span></div></div>
+      <div class="panel"><h3>Listening stats</h3><div class="kv"><span class="pill2"><b>1,248</b> scrobbles</span></div></div>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section class="screen" id="settings">
+    <div class="set-row"><div><div class="t">YouTube account</div><div class="s">Connected as Music Lover</div></div><div class="v">Manage</div></div>
+    <div class="set-row"><div><div class="t">Automix</div><div class="s">Live transitions and crossfade</div></div><div class="v">Open</div></div>
+    <div class="set-row"><div><div class="t">Permissions</div><div class="s">Notifications: Granted · Audio: Granted</div></div><div class="v">Open</div></div>
+    <div class="set-row"><div><div class="t">TV app updates</div><div class="s">Installed: 5.5.0 · Latest: 5.5.0</div></div><div class="v">Check</div></div>
+  </section>
+
+  <p class="hint">Hover karo = remote focus (ripple + lift) · Top pills = navigation · Bottom strip = mini player · Ye real APK ke design ka live mockup hai</p>
+</div>
+
+<!-- MINI PLAYER -->
+<div class="mini" onclick="go('player')">
+  <div class="thumb" style="background:linear-gradient(145deg,#7c3aed,#2b0a5e)">🎵</div>
+  <div class="t">Midnight City — M83</div>
+  <span class="eq"><i></i><i></i><i></i><i></i></span>
+  <span class="btn">Pause</span>
+  <span class="btn">Next</span>
+</div>
+
+<script>
+const G=[["#ff6a3d","#8a2be2"],["#00c6ff","#0072ff"],["#f857a6","#ff5858"],["#43e97b","#38f9d7"],["#fa709a","#fee140"],["#30cfd0","#330867"],["#a8ff78","#78ffd6"],["#f09819","#ed5565"],["#5f72bd","#9b23ea"]];
+const row=(t,s,i)=>({t,s,i});
+const shelves={
+  dial:[row("My Mix","","0"),row("Discover Mix","","1"),row("Liked","","2"),row("Charts","","3")],
+  discover:[row("Neon Skyline","Lumen Drive","4"),row("Paper Hearts","Sana Vora","5"),row("Gravity Low","Orbit Kite","6")],
+  jump:[row("Midnight City","M83","7"),row("Blinding Lights","The Weeknd","8"),row("Levitating","Dua Lipa","9")],
+  charts:[row("Global Top 50","","10"),row("India Top 20","","11"),row("Viral Hits","","12")],
+  artists:[row("M83","","13"),row("Tame Impala","","14"),row("Dua Lipa","","15")],
+  playlists:[row("Chill Evening","42 tracks","16"),row("Workout Beast","28 tracks","17")],
+  results:[row("Midnight City","M83","18"),row("Nightcall","Kavinsky","19")]
+};
+document.querySelectorAll("[data-shelf]").forEach(el=>{
+  (shelves[el.dataset.shelf]||[]).forEach(c=>{
+    const d=document.createElement("div"); d.className="card";
+    d.innerHTML=`<div class="art" style="background:linear-gradient(145deg,${G[c.i%G.length][0]},${G[c.i%G.length][1]})">♪</div><div class="t">${c.t}</div><div class="s">${c.s||"&nbsp;"}</div>`;
+    el.appendChild(d);
+  });
+});
+function go(id){
+  document.querySelectorAll(".pill").forEach(n=>n.classList.remove("active"));
+  document.querySelector(`.pill[data-s="${id}"]`)?.classList.add("active");
+  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+document.querySelectorAll(".pill[data-s]").forEach(el=>el.addEventListener("click",()=>go(el.dataset.s)));
+</script>
+</body>
+</html>

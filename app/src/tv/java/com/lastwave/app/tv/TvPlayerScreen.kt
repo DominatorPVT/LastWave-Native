@@ -18,6 +18,29 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AlarmOff
+import androidx.compose.material.icons.rounded.Bedtime
+import androidx.compose.material.icons.rounded.Cast
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.Forward10
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.OndemandVideo
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.PlaylistAdd
+import androidx.compose.material.icons.rounded.Repeat
+import androidx.compose.material.icons.rounded.RestartAlt
+import androidx.compose.material.icons.rounded.Replay10
+import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material.icons.rounded.Stop
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.VolumeDown
+import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
@@ -29,7 +52,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.focusRequester
@@ -84,11 +109,16 @@ fun TvNowPlayingScreen(
         if (restoreTabFocus) { nowPlayingTab.requestFocus(); restoreTabFocus = false }
     }
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             listOf("Now playing", "Queue", "Lyrics").forEach { label ->
-                TvButton(label, { tab = label }, if (label == "Now playing") Modifier.focusRequester(nowPlayingTab) else Modifier)
+                TvTabPill(
+                    label = label,
+                    selected = tab == label,
+                    onClick = { tab = label },
+                    modifier = if (label == "Now playing") Modifier.focusRequester(nowPlayingTab) else Modifier,
+                )
             }
-            TvButton("Automix", { onNavigate("tv_automix") })
+            TvTabPill(label = "Automix", selected = false, onClick = { onNavigate("tv_automix") })
         }
         when (tab) {
             "Queue" -> TvPlayerQueue(state, viewModel.player, Modifier.weight(1f))
@@ -105,11 +135,21 @@ fun TvNowPlayingScreen(
                             ArtworkImage(
                                 name = track.title, artist = track.artist, embeddedUrl = track.artworkUrl,
                                 fallbackIcon = Icons.Rounded.MusicNote, decodeSizePx = 640,
-                                modifier = Modifier.size(216.dp).clip(RoundedCornerShape(12.dp))
+                                modifier = Modifier.size(216.dp).shadow(16.dp, RoundedCornerShape(28.dp))
+                                    .clip(RoundedCornerShape(28.dp))
                                     .background(MaterialTheme.colorScheme.surfaceContainerHigh),
                             )
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                Text(track.title, style = MaterialTheme.typography.headlineMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                                    Text(
+                                        track.title,
+                                        style = MaterialTheme.typography.headlineMedium,
+                                        maxLines = 3,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    TvMiniEqualizer(active = state.isPlaying)
+                                }
                                 Text(track.artist, style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 track.album?.takeIf(String::isNotBlank)?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
                                 Text(
@@ -118,7 +158,7 @@ fun TvNowPlayingScreen(
                                 )
                                 state.audioCodec?.let { codec ->
                                     Text(
-                                        listOfNotNull(codec, state.bitrateKbps?.let { "$it kbps" }, state.samplingRateKHz?.let { "$it kHz" }).joinToString(" · "),
+                                        listOfNotNull(codec, state.bitrateKbps?.let { "$it kbps" }, state.samplingRateKHz?.let { "$it kHz" }).distinct().joinToString(" · "),
                                         style = MaterialTheme.typography.bodyLarge,
                                     )
                                 }
@@ -129,38 +169,65 @@ fun TvNowPlayingScreen(
                 if (state.current != null) {
                     item { TvPlayerProgress(viewModel.player) }
                     item {
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            TvButton("Previous", viewModel.player::previous)
-                            TvButton(if (state.isPlaying) "Pause" else "Play", viewModel.player::togglePlayPause)
-                            TvButton("Next", viewModel.player::next)
-                            TvButton("Rewind 10s", { seekRelative(viewModel.player, -10_000L) })
-                            TvButton("Forward 10s", { seekRelative(viewModel.player, 10_000L) })
-                            TvButton("Stop", viewModel.player::pause)
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterHorizontally),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            TvIconButton(Icons.Rounded.SkipPrevious, "Previous", viewModel.player::previous)
+                            TvIconButton(Icons.Rounded.Replay10, "Back 10 seconds", { seekRelative(viewModel.player, -10_000L) })
+                            TvIconButton(
+                                if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                                if (state.isPlaying) "Pause" else "Play",
+                                viewModel.player::togglePlayPause,
+                                size = 72.dp,
+                                primary = true,
+                            )
+                            TvIconButton(Icons.Rounded.Forward10, "Forward 10 seconds", { seekRelative(viewModel.player, 10_000L) })
+                            TvIconButton(Icons.Rounded.SkipNext, "Next", viewModel.player::next)
+                            TvIconButton(Icons.Rounded.Stop, "Stop", viewModel.player::pause)
                         }
                     }
                     item {
                         val track = state.current ?: return@item
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            TvButton(if (extras.isLiked(track, keys)) "Unlike" else "Like", { viewModel.toggleLiked(track) })
-                            TvButton("Shuffle: ${if (state.shuffleEnabled) "On" else "Off"}", viewModel.player::toggleShuffle)
-                            TvButton("Repeat: ${repeatLabel(state.repeatMode)}", viewModel.player::cycleRepeatMode)
-                            TvButton("Add to playlist", { playlist = track })
-                            TvButton("More actions", { options = track })
-                            TvButton("Speed: ${state.speed}×", {
+                        val liked = extras.isLiked(track, keys)
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                            TvIconToggle(
+                                if (liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                                "Like", if (liked) "Liked" else "Like",
+                                { viewModel.toggleLiked(track) },
+                                active = liked,
+                            )
+                            TvIconToggle(Icons.Rounded.Shuffle, "Shuffle", if (state.shuffleEnabled) "On" else "Off", viewModel.player::toggleShuffle, active = state.shuffleEnabled)
+                            TvIconToggle(Icons.Rounded.Repeat, "Repeat", repeatLabel(state.repeatMode), viewModel.player::cycleRepeatMode, active = state.repeatMode != Player.REPEAT_MODE_OFF)
+                            TvIconToggle(Icons.Rounded.PlaylistAdd, "Add to playlist", "Add", { playlist = track })
+                            TvIconToggle(Icons.Rounded.MoreHoriz, "More actions", "More", { options = track })
+                        }
+                    }
+                    item {
+                        val track = state.current ?: return@item
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                            TvIconToggle(Icons.Rounded.Speed, "Playback speed", "${state.speed}×", {
                                 val speeds = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f)
                                 viewModel.player.setSpeed(speeds.firstOrNull { it > state.speed } ?: speeds.first())
                             })
-                            TvButton("Pitch: ${state.pitch}×", {
+                            TvIconToggle(Icons.Rounded.GraphicEq, "Pitch", "${state.pitch}×", {
                                 viewModel.player.setPitch(if (state.pitch >= 1.5f) 0.5f else (state.pitch + 0.1f).coerceAtMost(1.5f))
                             })
-                            TvButton("Reset speed and pitch", viewModel.player::resetPlaybackParameters)
-                            TvButton(state.sleepTimerRemainingMs?.let { "Sleep: ${tvTime(it)}" } ?: "Sleep timer: Off", viewModel.player::cycleSleepTimer)
-                            if (state.sleepTimerRemainingMs != null) TvButton("Cancel sleep timer", { viewModel.player.setSleepTimerMinutes(0) })
-                            TvButton("Volume −", { viewModel.player.setAppVolume(state.appVolume - 0.1f) })
-                            TvButton("Volume +", { viewModel.player.setAppVolume(state.appVolume + 0.1f) })
-                            TvButton("Audio settings", { onNavigate("tv_audio_settings") })
-                            TvButton("Cast", { output = "cast" })
-                            if (preferences.musicVideoEnabled) TvButton("Music video", { video = track })
+                            TvIconToggle(Icons.Rounded.RestartAlt, "Reset speed and pitch", "Reset", viewModel.player::resetPlaybackParameters)
+                            TvIconToggle(
+                                Icons.Rounded.Bedtime, "Sleep timer",
+                                state.sleepTimerRemainingMs?.let { tvTime(it) } ?: "Off",
+                                viewModel.player::cycleSleepTimer,
+                            )
+                            if (state.sleepTimerRemainingMs != null) {
+                                TvIconToggle(Icons.Rounded.AlarmOff, "Cancel sleep timer", "Cancel", { viewModel.player.setSleepTimerMinutes(0) })
+                            }
+                            TvIconToggle(Icons.Rounded.VolumeDown, "Volume down", "Quieter", { viewModel.player.setAppVolume(state.appVolume - 0.1f) })
+                            TvIconToggle(Icons.Rounded.VolumeUp, "Volume up", "Louder", { viewModel.player.setAppVolume(state.appVolume + 0.1f) })
+                            TvIconToggle(Icons.Rounded.Tune, "Audio settings", "Audio", { onNavigate("tv_audio_settings") })
+                            TvIconToggle(Icons.Rounded.Cast, "Cast", "Devices", { output = "cast" })
+                            if (preferences.musicVideoEnabled) TvIconToggle(Icons.Rounded.OndemandVideo, "Music video", "Video", { video = track })
                         }
                     }
                 }
